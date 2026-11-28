@@ -64,12 +64,14 @@ jobs:
       -
         name: Render the consensus report
         # From the results file of the latest release. Without one, the site says no report is published yet.
+        # Each page of the report links back to the site's reference/consensus page, under Hugo's baseURL.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          site=$(sed -n 's/^baseURL: *//p' hack/doc-site/hugo/hugo.yaml)
           if gh release download --repo go-openapi/conformance-suites \
               --pattern consensus-results.jsonl.gz --dir "${RUNNER_TEMP}"; then
-            hack/doc-site/consensus-report.sh "${RUNNER_TEMP}/consensus-results.jsonl.gz"
+            hack/doc-site/consensus-report.sh "${RUNNER_TEMP}/consensus-results.jsonl.gz" "${site%/}/reference/consensus/"
           else
             echo "::notice::No release carries consensus-results.jsonl.gz: the site goes without the report"
           fi

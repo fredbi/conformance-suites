@@ -12,7 +12,7 @@
 //
 //	consensus check
 //	consensus run [-sources perlref,libfyaml,...] [-events] [-timeout 10s] [-cache DIR] [-corpus-ref REF] corpus.jsonl.gz > results.jsonl
-//	consensus report [-o DIR] [-stances DIR] results.jsonl
+//	consensus report [-o DIR] [-stances DIR] [-home URL] results.jsonl
 //
 // check lists the sources and whether each can be run. run writes one line naming the corpus and the sources, then
 // one line per case with every source's answer. report reads those results and writes a static site: a summary, a
@@ -30,6 +30,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -70,7 +71,7 @@ func usage() {
 	fmt.Fprint(os.Stderr, `usage:
   consensus check
   consensus run [-sources perlref,libfyaml,yamlstar,yaml.v3,go-yaml] [-events] [-timeout 10s] [-cache DIR] corpus.jsonl.gz > results.jsonl
-  consensus report [-o DIR] [-stances DIR] results.jsonl
+  consensus report [-o DIR] [-stances DIR] [-home URL] results.jsonl
 `)
 }
 
@@ -134,13 +135,19 @@ func reportCommand(args []string) error {
 	fs := flag.NewFlagSet("report", flag.ContinueOnError)
 	dir := fs.String("o", "report", "directory to write the report into")
 	stanceDir := fs.String("stances", "", "directory of stance files, <id>.yaml; empty reads the ones built in")
+	home := fs.String("home", "", "URL every page links back to, such as the doc site that publishes the report")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 {
 		return errors.New("report takes one results file")
 	}
-	if err := writeReport(fs.Arg(0), *dir, *stanceDir, os.Stderr); err != nil {
+	if *home != "" {
+		if u, err := url.Parse(*home); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+			return fmt.Errorf("report: -home takes an http or https URL, not %q", *home)
+		}
+	}
+	if err := writeReport(fs.Arg(0), reportOptions{dir: *dir, stances: *stanceDir, home: *home}, os.Stderr); err != nil {
 		return err
 	}
 	fmt.Fprintf(os.Stderr, "consensus: wrote %s/index.html\n", *dir)

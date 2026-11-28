@@ -6,9 +6,10 @@
 #
 # Usage, from anywhere in the repository:
 #
-#   hack/doc-site/consensus-report.sh results.jsonl[.gz]
+#   hack/doc-site/consensus-report.sh results.jsonl[.gz] [home-url]
 #
 # It writes the report, unchanged, to hack/doc-site/hugo/consensus/, which Hugo serves at /consensus/.
+# With home-url, every page of the report links back to it: CI passes the site's reference/consensus page.
 # It writes the results header, without the tag vocabulary, to hack/doc-site/hugo/data/consensus.json,
 # which the reference/consensus page reads. Both are gitignored.
 #
@@ -16,10 +17,11 @@
 # Rendering needs Go and this checkout only: no parser is run.
 set -euo pipefail
 
-if [ $# -ne 1 ]; then
-  echo "usage: $0 results.jsonl[.gz]" >&2
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+  echo "usage: $0 results.jsonl[.gz] [home-url]" >&2
   exit 2
 fi
+home_url="${2:-}"
 
 root=$(git rev-parse --show-toplevel)
 hugo="${root}/hack/doc-site/hugo"
@@ -33,7 +35,7 @@ gzip -cdf -- "${results}" > "${work}/results.jsonl"
 
 out="${hugo}/consensus"
 rm -rf -- "${out}"
-(cd "${root}" && go run ./yaml/consensus/cmd/consensus report -o "${out}" "${work}/results.jsonl")
+(cd "${root}" && go run ./yaml/consensus/cmd/consensus report -o "${out}" ${home_url:+-home "${home_url}"} "${work}/results.jsonl")
 
 mkdir -p "${hugo}/data"
 head -n 1 "${work}/results.jsonl" | jq 'del(.corpus.vocabulary)' > "${hugo}/data/consensus.json"

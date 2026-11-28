@@ -633,6 +633,8 @@ type view struct {
 	Source    sourceInfo
 	Index     int
 	Root      string
+	// Home is the URL of the site that publishes the report, linked from every page; empty links nowhere.
+	Home      string
 	Truncated int
 	// Lead is the paragraph above a list page's cases, when the page lists more than one tag or feature.
 	Lead string
@@ -647,14 +649,25 @@ type section struct {
 	Truncated   int
 }
 
-// writeReport reads a results file and writes the report into dir.
-func writeReport(results, dir, stanceDir string, warn io.Writer) error {
+// reportOptions says where the report goes and what it reads beside the results.
+type reportOptions struct {
+	// dir is the directory to write the report into.
+	dir string
+	// stances is a directory of stance files, <id>.yaml; empty reads the ones built in.
+	stances string
+	// home is the URL each page links back to, such as the doc site that publishes the report; empty adds no link.
+	home string
+}
+
+// writeReport reads a results file and writes the report into opts.dir.
+func writeReport(results string, opts reportOptions, warn io.Writer) error {
+	dir := opts.dir
 	h, cases, err := readResults(results)
 	if err != nil {
 		return err
 	}
 	n := len(h.Sources)
-	stances, err := loadStances(stanceDir, h)
+	stances, err := loadStances(opts.stances, h)
 	if err != nil {
 		return err
 	}
@@ -735,6 +748,7 @@ func writeReport(results, dir, stanceDir string, warn io.Writer) error {
 	st := countCorpus(cases)
 	qs := questionsFor(st, h.Sources)
 	base := view{
+		Home: opts.home,
 		Head: h, Stats: st, Questions: qs, Summary: sum, Reasons: reasons, Stances: stances,
 		Groups: groupReasons(reasons, sum, qs, h.Sources),
 	}

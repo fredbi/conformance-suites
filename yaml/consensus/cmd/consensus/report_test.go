@@ -336,13 +336,14 @@ func TestWriteReportRendersEveryPage(t *testing.T) {
 	assert.NoError(t, f.Close())
 
 	out := filepath.Join(dir, "report")
-	assert.NoError(t, writeReport(results, out, "", io.Discard))
+	assert.NoError(t, writeReport(results, reportOptions{dir: out, home: "https://example.com/docs/"}, io.Discard))
 	for _, page := range []string{
 		"index.html", "tags.html", "features.html", "source/a.html",
 		"roundtrip/a-different.html", "feature/b/presentation--document-marker-verdict.html",
 	} {
-		_, err := os.Stat(filepath.Join(out, page))
+		got, err := os.ReadFile(filepath.Join(out, page))
 		assert.NoError(t, err, page)
+		assert.Contains(t, string(got), `<a href="https://example.com/docs/">Documentation</a>`, page)
 	}
 }
 
@@ -378,5 +379,12 @@ func TestCountCorpusAddsUpEachSourcesTime(t *testing.T) {
 	})
 	if len(st.Seconds) != 2 || st.Seconds[0] != 2 || st.Seconds[1] != 0.005 {
 		t.Errorf("got %v, want [2 0.005]", st.Seconds)
+	}
+}
+
+func TestReportRejectsAHomeThatIsNotAWebURL(t *testing.T) {
+	for _, home := range []string{"javascript:alert(1)", "/docs/", "docs.example.com"} {
+		err := reportCommand([]string{"-o", t.TempDir(), "-home", home, "results.jsonl"})
+		assert.ErrorContains(t, err, "-home", home)
 	}
 }

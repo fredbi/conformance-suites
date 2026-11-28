@@ -41,7 +41,7 @@ th.help { text-decoration:underline dotted; text-underline-offset:3px; cursor:he
 </style>
 </head>
 <body>
-<nav><a href="{{.Root}}index.html">Summary</a><a href="{{.Root}}tags.html">By tag</a><a href="{{.Root}}features.html">By feature</a>{{range .Head.Sources}}<a href="{{$.Root}}source/{{.ID}}.html">{{.ID}}</a>{{end}}</nav>
+<nav>{{with .Home}}<a href="{{.}}">Documentation</a>{{end}}<a href="{{.Root}}index.html">Summary</a><a href="{{.Root}}tags.html">By tag</a><a href="{{.Root}}features.html">By feature</a>{{range .Head.Sources}}<a href="{{$.Root}}source/{{.ID}}.html">{{.ID}}</a>{{end}}</nav>
 {{end}}
 
 {{define "bottom"}}
