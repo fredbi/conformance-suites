@@ -90,10 +90,10 @@ func TestTheGeneratedCorpusIsWiderThanTheSuite(t *testing.T) {
 		into := drawn
 
 		switch {
+		case strings.HasPrefix(c.Name, "shape/") || c.Origin.Mutation == "curated":
+			into = byHand
 		case c.Origin.Mutation != "" && c.Origin.Mutation != "enumerated":
 			into = mutated
-		case strings.HasPrefix(c.Name, "shape/"):
-			into = byHand
 		}
 
 		for _, sh := range yamlbuild.Constructs() {

@@ -52,7 +52,10 @@ type Build struct {
 // which is what lets a regenerated corpus be diffed against the stored one
 // rather than trusted.
 func (b Build) Write(w io.Writer) error {
-	cases := b.cases()
+	cases, err := b.cases()
+	if err != nil {
+		return err
+	}
 
 	header := suite.Header{
 		Grammar:    JSON.Name(),
@@ -104,7 +107,9 @@ func (b Build) minimizing() bool { return b.PerSignature > 0 }
 // no coverage signal points at them -- a byte order mark appears in no grammar
 // -- so a minimizer selecting on what the grammar saw would drop every one of
 // them and leave the corpus unable to say anything about encoding at all.
-func (b Build) cases() []suite.Case {
+//
+// The curated cases follow the enumerated shapes, exempt for the same reason.
+func (b Build) cases() ([]suite.Case, error) {
 	entries := Generate(b.Seed, b.Documents, b.MutantsEach)
 
 	rec := NewRecognizer(1024)
@@ -142,6 +147,13 @@ func (b Build) cases() []suite.Case {
 			Origin:     suite.Origin{Document: i, Mutation: "enumerated"},
 		})
 	}
+
+	curated, err := Curated()
+	if err != nil {
+		return nil, err
+	}
+
+	out = append(out, curated...)
 
 	for _, e := range entries {
 		one.Reset()
@@ -200,7 +212,7 @@ func (b Build) cases() []suite.Case {
 		})
 	}
 
-	return out
+	return out, nil
 }
 
 func tagNames(tags []stance.Tag) []string {

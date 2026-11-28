@@ -32,3 +32,8 @@ This page is an outline. The structure is up for review; the prose is not writte
 
 [Consensus runners](./consensus-runners/) describes how `consensus run` drives each parser, how the report is
 published, and how to add a parser or bump a pin.
+
+## Curated cases
+
+[Curated cases](./curated-cases/) describes how to add a document found by a parser's tests or by fuzzing to a
+corpus, without changing a generator.

@@ -68,7 +68,7 @@ func TestTheGeneratedCorpusIsWiderThanTheSuite(t *testing.T) {
 		into := drawn
 
 		switch {
-		case strings.HasPrefix(c.Name, "shape/") || c.Origin.Mutation == "enumerated":
+		case strings.HasPrefix(c.Name, "shape/") || c.Origin.Mutation == "enumerated" || c.Origin.Mutation == "curated":
 			into = byHand
 		case c.Origin.Mutation != "":
 			into = mutated

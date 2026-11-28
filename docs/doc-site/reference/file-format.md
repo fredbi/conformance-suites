@@ -98,15 +98,17 @@ An encoding shape, which carries a tag:
 | `verdictAt` | string | optional, default `parse` | The last stage at which an acceptance by the grammar is evidence: `parse`, `compose` or `construct`. A refusal is evidence at every stage. |
 | `meaning` | meaning | optional | What the document denotes under the specification's default reading. |
 | `meanings` | array of meanings | optional | What the document denotes under every reading that has an answer. Present only when the readings disagree; it repeats the default reading. |
+| `because` | string | optional | For a curated case, the derivation of `wellFormed`: the productions and the section of the specification that give it. |
 | `origin` | origin | always | Where the case came from. See below. |
 
 ### Origin
 
 | field | type | present | content |
 |---|---|---|---|
-| `document` | integer | always | The index of the generated document the case comes from. |
-| `mutation` | string | optional | How the document was changed: a mutation name such as `delete a byte`, or `enumerated` for an encoding shape. Absent for a document generated whole. |
+| `document` | integer | always | The index of the generated document the case comes from, or the index of an enumerated shape or a curated case in its list. |
+| `mutation` | string | optional | How the document was changed: a mutation name such as `delete a byte`, `enumerated` for an encoding shape, or `curated` for a case written by hand. Absent for a document generated whole. |
 | `signature` | string | optional | The hex SHA-256 of the coverage fingerprint the builder used to select the case. |
+| `from` | string | optional | For a curated case, where it came from, such as `go-yaml defect 223`. |
 
 ### Meaning
 

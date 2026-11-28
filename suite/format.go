@@ -62,9 +62,10 @@ import (
 // misunderstand a newer file -- not when a field is added, which readers are
 // expected to ignore.
 //
-// Case.Features, Header.Features, Case.Meanings and Header.Readings all arrived
-// under that rule and did not move it: a reader that skips them derives the
-// same expectations, because nothing consulting them decides an outcome.
+// Case.Features, Header.Features, Case.Meanings, Header.Readings, Case.Because
+// and Origin.From all arrived under that rule and did not move it: a reader
+// that skips them derives the same expectations, because nothing consulting
+// them decides an outcome.
 //
 // Format 4 stores [Meaning.JSON] as a JSON value. Format 3 stored it as a
 // base64 string, which a format-3 reader would fail to decode from a format-4
@@ -217,6 +218,9 @@ type Case struct {
 	// stance.Table.Reads looks in one place. A consumer that only wants the
 	// default reading reads Meaning and can ignore this field.
 	Meanings []Meaning `json:"meanings,omitempty"`
+	// Because is the derivation of a curated case's verdict: the productions and the section of the specification
+	// that give it. Empty on every other case.
+	Because string `json:"because,omitempty"`
 	// Origin traces the case back to what produced it.
 	Origin Origin `json:"origin"`
 }
@@ -262,6 +266,8 @@ type Origin struct {
 	// for a document the grammar refuses. It is what a minimizer grouped on,
 	// recorded so that a later run can tell whether the grouping still holds.
 	Signature string `json:"signature,omitempty"`
+	// From is where a curated case came from, such as "go-yaml defect 223". Empty on every other case.
+	From string `json:"from,omitempty"`
 }
 
 // MeaningFor returns what a case denotes under the reading a consumer

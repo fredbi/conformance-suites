@@ -21,7 +21,7 @@ import (
 
 // Generator names what produced a corpus, so a change here is as visible in an
 // artifact's header as a change to the grammar.
-const Generator = "yamlcorpus/48"
+const Generator = "yamlcorpus/49"
 
 // Build is the recipe for a corpus: how much to draw, and how much to keep.
 type Build struct {
@@ -94,7 +94,10 @@ func Full() Build {
 
 // Write generates a corpus and writes it as an artifact.
 func (b Build) Write(w io.Writer) error {
-	cases := b.cases()
+	cases, err := b.cases()
+	if err != nil {
+		return err
+	}
 
 	header := suite.Header{
 		Grammar:   yamloracle.YAML.Name(),
@@ -135,8 +138,17 @@ func (b Build) minimizing() bool { return b.PerSignature > 0 }
 // productions whether it resolves or not, and every plain scalar reaches the
 // same ones whatever it denotes -- so a minimizer selecting on what the grammar
 // saw would keep one of each family and call the rest duplicates.
-func (b Build) cases() []suite.Case {
+//
+// The curated cases follow the enumerated families, exempt for the same reason.
+func (b Build) cases() ([]suite.Case, error) {
 	out := Cases()
+
+	curated, err := Curated()
+	if err != nil {
+		return nil, err
+	}
+
+	out = append(out, curated...)
 
 	rec := yamloracle.NewRecognizer(4096)
 	seen := yamloracle.YAML.NewCoverage()
@@ -213,7 +225,7 @@ func (b Build) cases() []suite.Case {
 		})
 	}
 
-	return out
+	return out, nil
 }
 
 // meaningOfEntry states what a generated document denotes, which is free
