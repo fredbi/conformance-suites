@@ -48,7 +48,7 @@ func allSources() []source {
 		},
 		{
 			id: "libfyaml", what: "libfyaml (C): fy-tool for events, the Python binding for values",
-			events: libfyaml.Tool() != "", values: true,
+			events: libfyaml.Tool() != "", values: true, roundTrip: bindingAvailable(),
 			available: func() bool { return libfyaml.Available() || libfyaml.Tool() != "" },
 			version: func() string {
 				return "binding " + orNone(libfyaml.Version()) + ", " + orNone(libfyaml.ToolVersion())
@@ -57,6 +57,7 @@ func allSources() []source {
 		},
 		{
 			id: "yamlstar", what: "YAMLStar (Clojure), its own reference parser", events: true, values: true, procs: sideBySide(2),
+			roundTrip: true,
 			available: yamlstar.Available, version: yamlstar.Version, answer: yamlstarAnswer,
 		},
 		{
@@ -69,6 +70,7 @@ func allSources() []source {
 		},
 		{
 			id: "hsyaml", what: "HsYAML (Haskell), read with the library's defaults", events: true, values: true,
+			roundTrip: true,
 			available: hsyaml.Available, version: hsyaml.Version, answer: hsyamlAnswer,
 		},
 	}
@@ -157,7 +159,7 @@ func libfyamlAnswer(ctx context.Context, src []byte) consensus.Answer {
 		return a
 	}
 
-	docs, err := libfyamlLoader().Load(ctx, src, string(libfyaml.YAML12))
+	docs, trip, err := libfyamlLoader().Load(ctx, src, string(libfyaml.YAML12))
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) || ctx.Err() != nil {
 			return failed(context.DeadlineExceeded)
@@ -174,7 +176,7 @@ func libfyamlAnswer(ctx context.Context, src []byte) consensus.Answer {
 		return a
 	}
 
-	a.Verdict, a.JSON = consensus.Accept, canonical(docs)
+	a.Verdict, a.JSON, a.RoundTrip = consensus.Accept, canonical(docs), trip
 	if a.Docs == 0 {
 		a.Docs = len(docs)
 	}
@@ -219,7 +221,7 @@ func yamlstarAnswer(ctx context.Context, src []byte) consensus.Answer {
 	if err != nil {
 		return failed(err)
 	}
-	a.JSON = canonical(docs)
+	a.JSON, a.RoundTrip = canonical(docs), yamlstar.RoundTrip(ctx, src, docs)
 
 	return a
 }
@@ -245,7 +247,7 @@ func yamlstarAnswerWithEvents(ctx context.Context, src []byte) consensus.Answer 
 	case msg != "":
 		a.Verdict, a.RefusedBy, a.Message = consensus.Refuse, consensus.Loader, consensus.FirstLine(msg)
 	default:
-		a.JSON = canonical(docs)
+		a.JSON, a.RoundTrip = canonical(docs), yamlstar.RoundTrip(ctx, src, docs)
 	}
 
 	return a
@@ -386,7 +388,7 @@ func hsyamlAnswer(ctx context.Context, src []byte) consensus.Answer {
 		Events:    got.Events,
 	}
 	if a.Verdict == consensus.Accept {
-		a.JSON = canonical(got.JSON)
+		a.JSON, a.RoundTrip = canonical(got.JSON), got.RoundTrip
 	}
 
 	return a

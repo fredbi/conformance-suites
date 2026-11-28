@@ -9,6 +9,7 @@ import (
 	"errors"
 	"os"
 
+	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/consensus"
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/jsonlines"
 )
 
@@ -32,31 +33,33 @@ func New(home string) *Loader {
 }
 
 type answer struct {
-	Docs  []string `json:"docs"`
-	Error *string  `json:"error"`
+	Docs      []string             `json:"docs"`
+	Error     *string              `json:"error"`
+	RoundTrip *consensus.RoundTrip `json:"roundTrip"`
 }
 
-// Load reads src under mode ("1.2" or "1.1") and returns each document rendered as JSON by the binding.
+// Load reads src under mode ("1.2" or "1.1") and returns each document rendered as JSON by the binding, and the
+// round trip: each document written back with libfyaml.dumps and read again, compared in the binding's own types.
 //
 // When the binding raises, the error is the last line of the traceback, as Python prints it: "ValueError: Failed to
 // parse YAML/JSON". When ctx ends first, or the process dies, Load returns that error and the next call starts a new
 // process.
-func (l *Loader) Load(ctx context.Context, src []byte, mode string) ([]string, error) {
+func (l *Loader) Load(ctx context.Context, src []byte, mode string) ([]string, *consensus.RoundTrip, error) {
 	var a answer
 	if err := l.child.Ask(ctx, struct {
 		Src  []byte `json:"src"`
 		Mode string `json:"mode"`
 	}{src, mode}, &a); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if a.Error != nil {
-		return nil, errors.New(*a.Error)
+		return nil, nil, errors.New(*a.Error)
 	}
 	if a.Docs == nil {
 		a.Docs = []string{}
 	}
 
-	return a.Docs, nil
+	return a.Docs, a.RoundTrip, nil
 }
 
 // Close ends the process.

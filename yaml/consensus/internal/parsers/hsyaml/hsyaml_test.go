@@ -48,3 +48,21 @@ func TestTheDriverReadsWithTheLibrarysDefaults(t *testing.T) {
 		}
 	}
 }
+
+// TestAnAcceptedStreamGetsARoundTrip checks that a plain document comes back the same through encodeNode.
+func TestAnAcceptedStreamGetsARoundTrip(t *testing.T) {
+	if !hsyaml.Available() {
+		t.Skip("hsyaml-json is not installed: set HSYAML_JSON or put hsyaml-json on PATH")
+	}
+
+	r := hsyaml.New(hsyaml.Command())
+	defer r.Close()
+
+	got, err := r.Read(context.Background(), []byte("a: [1, x, .nan]\n--- b\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.RoundTrip == nil || got.RoundTrip.Result != "same" {
+		t.Errorf("got round trip %+v, want same", got.RoundTrip)
+	}
+}

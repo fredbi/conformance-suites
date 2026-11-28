@@ -43,6 +43,8 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+
+	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/consensus"
 )
 
 // ErrNotInstalled says the yaml command could not be found.
@@ -152,6 +154,70 @@ func Values(ctx context.Context, src []byte) (text, msg string, err error) {
 	}
 
 	return strings.TrimSpace(out), "", nil
+}
+
+// Written returns what YAMLStar writes for src with "yaml -y", its normalized YAML output, or msg, the command's
+// error when it fails on src.
+func Written(ctx context.Context, src []byte) (yaml, msg string, err error) {
+	args := append(append([]string{}, referenceParser...), "-y")
+	out, errs, runErr := run(ctx, src, args...)
+	if runErr != nil {
+		if _, exited := errors.AsType[*exec.ExitError](runErr); !exited {
+			return "", "", runErr
+		}
+
+		return "", strings.TrimSpace(errs), nil
+	}
+
+	return out, "", nil
+}
+
+// RoundTrip writes the stream src back with "yaml -y", reads that with "yaml -j", and compares each document with
+// docs, the JSON of the first reading. The command shows its values as JSON only, so the comparison is between the
+// two JSON readings, not between YAMLStar's own types as for the other sources. It returns nil when the command
+// cannot be run.
+func RoundTrip(ctx context.Context, src []byte, docs []string) *consensus.RoundTrip {
+	written, msg, err := Written(ctx, src)
+	switch {
+	case err != nil:
+		return nil
+	case msg != "":
+		return &consensus.RoundTrip{Result: consensus.Unwritable, Message: consensus.FirstLine(msg)}
+	}
+	shown := written
+	if len(shown) > consensus.MaxRoundTripYAML {
+		shown = shown[:consensus.MaxRoundTripYAML] + "\n..."
+	}
+
+	text, msg, err := Values(ctx, []byte(written))
+	switch {
+	case err != nil:
+		return nil
+	case msg != "":
+		return &consensus.RoundTrip{Result: consensus.Unreadable, YAML: shown, Message: consensus.FirstLine(msg)}
+	}
+	again, err := Split(text, len(docs))
+	if err != nil {
+		return &consensus.RoundTrip{Result: consensus.Different, YAML: shown, Again: text}
+	}
+	for i := range docs {
+		if !sameJSON(docs[i], again[i]) {
+			return &consensus.RoundTrip{Result: consensus.Different, Doc: i, YAML: shown, Again: again[i]}
+		}
+	}
+
+	return &consensus.RoundTrip{Result: consensus.Same}
+}
+
+// sameJSON compares two documents' JSON by value, or by text when one is not JSON, as YAMLStar's "Infinity" is not.
+func sameJSON(a, b string) bool {
+	ca, errA := consensus.CanonicalJSON(a)
+	cb, errB := consensus.CanonicalJSON(b)
+	if errA != nil || errB != nil {
+		return a == b
+	}
+
+	return ca == cb
 }
 
 // Split cuts the JSON [Values] returns into one value per document of a stream of docs documents.

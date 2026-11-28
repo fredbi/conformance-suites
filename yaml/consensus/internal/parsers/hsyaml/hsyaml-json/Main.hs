@@ -19,6 +19,9 @@
 -- an integer in decimal, a float in its shortest form with a ".0" when that has no point or exponent, a string as
 -- it is. A document whose value JSON cannot write (a collection used as a key, an infinity, a NaN) is written as "".
 --
+-- An accepted stream also gets a round trip: each document written back with encodeNode, read again with decodeNode,
+-- and compared with the first reading in HsYAML's own types, a NaN equal to a NaN.
+--
 -- HsYAML throws an exception, instead of returning an error, on input that is not UTF-8 and on an escape past
 -- U+10FFFF. The library refuses the document either way, so an exception while answering one document becomes a
 -- refusal by the parser whose message starts "exception: ", and the loop goes on.
@@ -34,7 +37,7 @@ import           Data.List              (intercalate, isInfixOf)
 import qualified Data.Map               as Map
 import qualified Data.Text              as T
 import qualified Data.Text.Encoding     as TE
-import           Data.YAML              (Doc (..), Node (..), Pos (..), Scalar (..), decodeNode)
+import           Data.YAML              (Doc (..), Node (..), Pos (..), Scalar (..), decodeNode, encodeNode)
 import           Data.YAML.Event        (EvPos (..), Event (Alias, Comment, DocumentEnd, DocumentStart, MappingEnd,
                                                 MappingStart, SequenceEnd, SequenceStart, StreamEnd,
                                                 StreamStart),
@@ -42,6 +45,7 @@ import           Data.YAML.Event        (EvPos (..), Event (Alias, Comment, Docu
 import qualified Data.YAML.Event        as YE
 import           Numeric                (floatToDigits, showHex)
 import           System.IO
+import           System.IO.Unsafe       (unsafePerformIO)
 
 main :: IO ()
 main = do
@@ -97,7 +101,8 @@ answer src =
       Right docs ->
         object [("verdict", str "accept"), ("docs", show (length docs)),
                 ("json", array (map (str . maybe "" id . valueJSON . docRoot) docs)),
-                ("events", array (map str events))]
+                ("events", array (map str events)),
+                ("roundTrip", roundTrip (map docRoot docs))]
   where
     lsrc = BL.fromStrict src
 
@@ -126,6 +131,53 @@ firstLine = takeWhile (/= '\n')
 
 errorAnswer :: String -> String
 errorAnswer msg = object [("verdict", str "error"), ("message", str msg)]
+
+-- * Round trip
+
+-- | roundTrip writes each document back as YAML, reads it again, and compares the two readings. It stops at the first
+-- document that does not come back the same, and names it by its index from zero.
+roundTrip :: [Node Pos] -> String
+roundTrip = go (0 :: Int)
+  where
+    go _ [] = object [("result", str "same")]
+    go i (n : rest) =
+      case encoded n of
+        Left msg -> object [("result", str "unwritable"), ("doc", show i), ("message", str (firstLine msg))]
+        Right yaml -> case decodeNode yaml of
+          Left (_, msg) -> object [("result", str "unreadable"), ("doc", show i), ("yaml", str (cut yaml)),
+                                   ("message", str (firstLine msg))]
+          Right [Doc again]
+            | sameNode n again -> go (i + 1) rest
+            | otherwise        -> object [("result", str "different"), ("doc", show i), ("yaml", str (cut yaml)),
+                                          ("again", str (maybe (show (fmap (const ()) again)) id (valueJSON again)))]
+          Right docs -> object [("result", str "different"), ("doc", show i), ("yaml", str (cut yaml)),
+                                ("again", str (show (length docs) ++ " documents"))]
+    cut yaml = let t = T.unpack (TE.decodeUtf8With (\_ _ -> Just '\xFFFD') (BL.toStrict yaml))
+               in if length t > 2048 then take 2048 t ++ "\n..." else t
+
+-- | encoded is encodeNode for one document. encodeNode calls error on an event it cannot write; that error is the
+-- round trip's result, unwritable, and not a refusal of the document, so it is caught here and returned as Left.
+encoded :: Node Pos -> Either String BL.ByteString
+encoded n = unsafePerformIO $ do
+  r <- try (evaluate (let out = encodeNode [Doc (fmap (const ()) n)] in BL.length out `seq` out))
+  pure $ case r of
+    Left e    -> Left (show (e :: SomeException))
+    Right out -> Right out
+
+-- | sameNode compares two readings in HsYAML's types: tags, scalars and structure, with a NaN equal to a NaN.
+sameNode :: Node a -> Node b -> Bool
+sameNode (Anchor _ _ x) y                    = sameNode x y
+sameNode x (Anchor _ _ y)                    = sameNode x y
+sameNode (Scalar _ a) (Scalar _ b)           = sameScalar a b
+sameNode (Sequence _ t xs) (Sequence _ u ys) = t == u && length xs == length ys && and (zipWith sameNode xs ys)
+sameNode (Mapping _ t m) (Mapping _ u m')    =
+  t == u && Map.size m == Map.size m' &&
+  and (zipWith (\(k, v) (k', v') -> sameNode k k' && sameNode v v') (Map.toList m) (Map.toList m'))
+sameNode _ _                                 = False
+
+sameScalar :: Scalar -> Scalar -> Bool
+sameScalar (SFloat a) (SFloat b) = (isNaN a && isNaN b) || a == b
+sameScalar a b                   = a == b
 
 -- * Values
 

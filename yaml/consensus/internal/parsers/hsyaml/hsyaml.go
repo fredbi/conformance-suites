@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/consensus"
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/jsonlines"
 )
 
@@ -32,6 +33,9 @@ type Answer struct {
 	JSON      []string `json:"json,omitempty"`
 	Message   string   `json:"message,omitempty"`
 	Events    []string `json:"events,omitempty"`
+	// RoundTrip is hsyaml-json's check of decode(encode(decode(document))) with HsYAML's encodeNode and decodeNode,
+	// on an accepted stream.
+	RoundTrip *consensus.RoundTrip `json:"roundTrip,omitempty"`
 }
 
 // Command is the hsyaml-json program: HSYAML_JSON when set, else hsyaml-json on PATH.

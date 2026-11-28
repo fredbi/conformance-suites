@@ -25,7 +25,7 @@ func TestOneProcessAnswersAsAProcessPerDocument(t *testing.T) {
 
 	for _, src := range []string{"a: 1\n", "", "a: [1", "{a: 1}\n--- 2\n", "? [a]\n: b\n"} {
 		wantDocs, wantErr := libfyaml.Load([]byte(src))
-		docs, err := l.Load(context.Background(), []byte(src), "1.2")
+		docs, _, err := l.Load(context.Background(), []byte(src), "1.2")
 		switch {
 		case (err == nil) != (wantErr == nil):
 			t.Errorf("%q: got error %v, want %v", src, err, wantErr)
@@ -41,4 +41,22 @@ func lastLine(s string) string {
 	lines := strings.Split(strings.TrimSpace(s), "\n")
 
 	return strings.TrimSpace(lines[len(lines)-1])
+}
+
+// TestALoadedStreamGetsARoundTrip checks that a plain document comes back the same through libfyaml.dumps.
+func TestALoadedStreamGetsARoundTrip(t *testing.T) {
+	if !libfyaml.Available() {
+		t.Skip("libfyaml's binding is not installed: run hack/conformance/install-libfyaml.sh")
+	}
+
+	l := libfyaml.New(libfyaml.Home())
+	defer l.Close()
+
+	_, trip, err := l.Load(context.Background(), []byte("a: [1, x]\n--- b\n"), "1.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if trip == nil || trip.Result != "same" {
+		t.Errorf("got round trip %+v, want same", trip)
+	}
 }
