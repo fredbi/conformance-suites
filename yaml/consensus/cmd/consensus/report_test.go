@@ -457,3 +457,16 @@ departures:
 		})
 	}
 }
+
+func TestSummarizeCountsTheDocumentsEachRoundTripCovers(t *testing.T) {
+	cases := []judged{
+		{Status: map[string][]string{"roundtrip": {statusRTSame}}},
+		{Status: map[string][]string{"roundtrip": {statusRTExplained}}},
+		{Status: map[string][]string{"roundtrip": {statusRefused}}},
+	}
+	got := summarize(cases, 1).Counts["roundtrip"][0]
+	if got[statusTripDocs] != 3 || got[statusTripAccepted] != 2 || got[statusRefused] != 1 {
+		t.Errorf("got all %d, accepted %d, rejected %d, want 3, 2, 1",
+			got[statusTripDocs], got[statusTripAccepted], got[statusRefused])
+	}
+}

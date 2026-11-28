@@ -46,6 +46,10 @@ const (
 	statusRTCyclic  = "cyclic"
 	// statusRTExplained is a round trip that does not come back the same, for a reason the stance file gives.
 	statusRTExplained = "differs, explained"
+	// statusTripDocs and statusTripAccepted count, on the round-trip table, every document and the documents the
+	// parser accepts, which are the ones it writes back. They are totals, not statuses of a case.
+	statusTripDocs     = "documents"
+	statusTripAccepted = "accepted for the round trip"
 )
 
 // question is one of the three things the report compares, and the summary table it gets on the index.
@@ -250,9 +254,18 @@ func questionsFor(st corpusStats, sources []sourceInfo) []question {
 					"decodeNode. yamlstar writes with yaml -y and reads with yaml -j, and its two readings are compared " +
 					"as JSON, the only form its command shows. The corpus states nothing here: the check is " +
 					"decode(encode(decode(d))) against decode(d), on every document the parser accepts.",
+				"The parsers accept different documents, so each checks the round trip on a different number of " +
+					"them. The accepted and rejected columns link to the parser's page, whose reasons explain its " +
+					"verdicts.",
 			},
 			Bands: []band{
-				{Label: "documents the parser accepts", Columns: []column{
+				{Label: "documents", Columns: []column{
+					{statusTripDocs, "all", "Every document of the corpus."},
+					{statusTripAccepted, "accepted", "The documents the parser accepts, which it writes back. " +
+						"The parser's page explains why it accepts these and rejects the others."},
+					{statusRefused, "rejected", "The parser rejects the document, so there is nothing to write back."},
+				}},
+				{Label: "of the accepted documents", Columns: []column{
 					{statusRTSame, "same", "Every document comes back as the value first read."},
 					{statusRTDiff, "different", "A document comes back as another value. " +
 						"The case page shows what the encoder wrote and what came back."},
@@ -263,7 +276,6 @@ func questionsFor(st corpusStats, sources []sourceInfo) []question {
 						"the stance file says why. The case page shows the result."},
 				}},
 				{Columns: []column{
-					{statusRefused, "rejected", "The parser rejects the document, so there is nothing to write back."},
 					{statusError, "error", "The parser crashed, timed out, or wrote output the runner cannot read."},
 				}},
 			},
@@ -449,6 +461,12 @@ func summarize(cases []judged, n int) summary {
 		for q, statuses := range c.Status {
 			for i, st := range statuses {
 				s.Counts[q][i][st]++
+			}
+		}
+		for i, st := range c.Status["roundtrip"] {
+			s.Counts["roundtrip"][i][statusTripDocs]++
+			if slices.Contains(tripAccepted, st) {
+				s.Counts["roundtrip"][i][statusTripAccepted]++
 			}
 		}
 		for q, split := range c.Split {
@@ -922,6 +940,9 @@ func sourcePage(base view, i int, s sourceInfo, notable []judged) view {
 	return v
 }
 
+// tripAccepted are the round-trip statuses of a document the parser accepted and wrote back.
+var tripAccepted = []string{statusRTSame, statusRTDiff, statusRTUnwrite, statusRTUnread, statusRTCyclic, statusRTExplained}
+
 // tripListed are the round-trip statuses whose cases get a list page.
 var tripListed = []string{statusRTDiff, statusRTUnwrite, statusRTUnread, statusRTCyclic}
 
@@ -971,11 +992,13 @@ func tripPages(base view, judgedCases []judged) map[string]view {
 // cellLink is the link of a summary cell: its group in the reasons table below, or its round-trip page.
 func cellLink(groups []reasonGroup, question, source, status string) string {
 	if question == "roundtrip" {
-		if slices.Contains(tripListed, status) {
+		switch {
+		case slices.Contains(tripListed, status):
 			return tripPage(source, status)
+		case status == statusTripAccepted || status == statusRefused:
+			// The verdicts decide which documents reach the round trip, and the parser's page explains them.
+			return "source/" + pageName(source) + ".html#reasons"
 		}
-
-		return ""
 	}
 	for _, g := range groups {
 		if g.Question == question && g.Source == source && g.Status == status {
