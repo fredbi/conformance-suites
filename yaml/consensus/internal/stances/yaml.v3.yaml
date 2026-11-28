@@ -287,3 +287,28 @@ departures:
     because: >-
       yaml.v3 decodes a mapping with a key that is not a string into a map[any]any, which encoding/json cannot
       write, so the runner has no value for the document: "-0.0: true"
+
+# yaml.Marshal writes each value back and yaml.Unmarshal reads it again, compared in Go's types.
+  - id: block-scalar-indicator-mismatch
+    differs: roundtrip
+    match: {value: '[|>][1-9][-+]?\n\n'}
+    kind: defect
+    because: >-
+      yaml.Marshal writes a string that starts with a line break as a block scalar whose indentation indicator does
+      not match its content in a sequence, so it cannot be read back: "\nlead" becomes "- |4-\n\n  lead"
+  - id: integral-float-written-as-int
+    differs: roundtrip
+    match: {src: '(?:^|[^0-9A-Za-z_.])[-+]?(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?|[0-9][eE][-+]?[0-9]+|(?:^|[^0-9A-Za-z_.])[-+]?0[0-7]*[89][0-9]*(?:[^0-9A-Za-z_.]|$)'}
+    kind: defect
+    because: >-
+      yaml.Marshal writes a float64 with an integral value, a 0 from an underflow included, with no point, so it
+      reads back as an int: -7.0 as -7, -9.948e-328 as -0, the key 1.0 as 1, and 08, which yaml.v3 resolves to a
+      float, as 8; keys 1.0 and 1 come back as one key written twice, which cannot be read back
+  - id: tagged-key-map-type
+    differs: roundtrip
+    match: {src: '!'}
+    kind: position
+    because: >-
+      yaml.v3 decodes a mapping whose key carries a tag into a map[any]any, even when every key is a string;
+      yaml.Marshal writes the key without its tag, so the mapping comes back as a map[string]any with the same
+      entries: "!!binary aGVsbG8=: x", "? !<!foo> bas"

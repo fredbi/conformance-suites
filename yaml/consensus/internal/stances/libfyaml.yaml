@@ -185,3 +185,38 @@ departures:
     because: >-
       the Python binding decodes !!binary into its bytes, which the runner writes as a string, where the corpus
       states the base64 text: !!binary "Aw==" comes back as "\u0003"
+
+# The Python binding's dumps writes most values back so that loads_all reads the same; the departures below are where
+# it does not.
+  - id: document-marker-written-plain
+    differs: roundtrip
+    match: {value: '\A---(?:[ \t\n]|\z)'}
+    kind: defect
+    because: >-
+      dumps writes a string that starts with "---" as a plain scalar at the start of the document, where it reads
+      back as a document marker: the string "--- []" comes back as an empty sequence, "--- 077" as the number 77
+  - id: special-float-written-bare
+    differs: roundtrip
+    match: {value: '(?m)(?:^|[ \t\[,{:])[-+]?(?:inf|nan)(?:$|[ \t,:\]}])'}
+    kind: defect
+    because: >-
+      dumps writes .nan, .inf and -.inf as nan, inf and -inf, which the 1.2 core schema reads back as strings, and
+      rejects under a !!float tag
+  - id: integral-float-written-as-int
+    differs: roundtrip
+    match: {src: '(?:^|[^0-9.A-Za-z_])[-+]?[0-9]+\.0*(?:[eE][-+]?[0-9]+)?(?:[^0-9A-Za-z_.]|$)|[0-9][eE]\+?[0-9]+'}
+    kind: defect
+    because: >-
+      dumps writes a float with an integral value as an integer, which reads back as an int: -7.0 as -7, the key 1.0
+      as 1, -0.0 as -0
+  - id: tag-unwritable
+    differs: roundtrip
+    match: {message: 'Failed to emit'}
+    kind: defect
+    because: >-
+      dumps fails on some local tags it read, "!693", "!---" or "!'" on a scalar, with "Failed to emit YAML/JSON"
+  - id: local-tag-written-as-handle
+    differs: roundtrip
+    match: {src: '!<!!'}
+    kind: defect
+    because: dumps writes the local tag "!<!!foo>" as a bare "!!", which does not read back

@@ -126,3 +126,49 @@ departures:
     because: >-
       floats are doubles: one too small comes back as 0, and one too large as Infinity, which JSON cannot write,
       so the runner holds no value for it
+
+# yaml -y writes each value back and yaml -j reads it again; the two readings are compared as JSON. The departures
+# below are where they differ.
+  - id: special-float-written-as-word
+    differs: roundtrip
+    match: {value: '(?m)(?:^|[ \t\[,{:]|- )-?(?:NaN|Infinity)(?:$|[ \t,:\]}])'}
+    kind: defect
+    because: >-
+      yaml -y writes .nan, .inf and -.inf as NaN, Infinity and -Infinity, which the core schema reads back as
+      strings
+  - id: escape-read-back-as-decimal
+    differs: roundtrip
+    match: {value: '\\[xuU][0-9A-Fa-f]'}
+    kind: defect
+    because: >-
+      yaml -y writes a character as a \U or \u escape, and the reference parser reads that back as the decimal
+      number of its code point (escape-as-decimal): "\U00010002" comes back as "65538"
+  - id: indicator-written-from-0
+    differs: roundtrip
+    match: {value: '(?:\A|\n)(?:---[ \t]+)?[|>][-+]?[1-9]'}
+    kind: defect
+    because: >-
+      yaml -y counts a top-level block scalar's indentation indicator from column 0 when it writes it, and its
+      reader counts it from the root's n = -1, so each line comes back with one more leading space: "|2-" over
+      two spaces of indentation
+  - id: keep-chomping-written-twice
+    differs: roundtrip
+    match: {value: '\|\+'}
+    kind: defect
+    because: >-
+      yaml -y writes a string ending in line breaks as a "|+" block scalar with one break too many per final break:
+      "\n\n" comes back as "\n\n\n\n"
+  - id: line-separator-written-as-break
+    differs: roundtrip
+    match: {value: '[\x{2028}\x{2029}]'}
+    kind: defect
+    because: >-
+      yaml -y writes U+2028 or U+2029 in a quoted scalar as a line break followed by indentation, as YAML 1.1 would,
+      and 1.2 reads the indentation back as content: "N", U+2028, "L" comes back with two spaces after the U+2028
+  - id: quoted-merge-key-written-plain
+    differs: roundtrip
+    match: {value: '(?m)^[ \t]*<<:'}
+    kind: defect
+    because: >-
+      yaml -y writes the quoted key "<<" as a plain <<, which the loader then applies as a merge key: "d: {"<<": *b}"
+      comes back with b's entries merged into d
