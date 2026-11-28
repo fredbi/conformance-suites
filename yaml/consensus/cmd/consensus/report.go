@@ -786,11 +786,40 @@ func writeStatic(dir string, names ...string) error {
 	return nil
 }
 
-// buildPages lays out every page of the report but the templates' own work: the summary, the two grids with a
-// list page per row, a page per source, and a page per notable case.
+// buildPages lays out every page of the report but the templates' own work: the summary, the two grids with their
+// lists, a page per source, the round-trip and reason lists. It returns the cases the case viewer holds: the notable
+// ones, and those a round-trip or reason list names.
 func buildPages(h head, base view, judgedCases, notable []judged) (map[string]view, []judged) {
 	pages := map[string]view{"index.html": base, "case.html": base}
 
+	addGridPages(pages, h, base, judgedCases, notable)
+	for i, s := range h.Sources {
+		pages["source/"+pageName(s.ID)+".html"] = sourcePage(base, i, s, notable)
+	}
+
+	cases := notable
+	for name, v := range tripPages(base, judgedCases) {
+		pages[name] = v
+		cases = append(cases, v.Cases...)
+	}
+	for _, r := range base.Reasons {
+		if len(r.Examples) == 0 {
+			continue
+		}
+		v := base
+		v.Root, v.Reason, v.Title = "../", r, r.Source+": "+labelIn(r.Question, r.Status)
+		v.Cases, v.Truncated = r.Examples, r.Cases-len(r.Examples)
+		pages[r.Page] = v
+		// A reason may cover a case that is otherwise unremarkable, such as an acceptance under a declined rule.
+		cases = append(cases, r.Examples...)
+	}
+
+	return pages, cases
+}
+
+// addGridPages adds the tag and feature grids to pages, a list page per row, and a page per row and parser for
+// the cases the parser reads otherwise than the corpus.
+func addGridPages(pages map[string]view, h head, base view, judgedCases, notable []judged) {
 	vocabulary := make([]string, 0, len(h.Corpus.Vocabulary))
 	help := map[string]string{}
 	for _, spec := range h.Corpus.Vocabulary {
@@ -830,74 +859,57 @@ func buildPages(h head, base view, judgedCases, notable []judged) (map[string]vi
 			}
 		}
 	}
+}
 
-	for i, s := range h.Sources {
-		v := base
-		v.Root, v.Source, v.Index, v.Title = "../", s, i, s.ID
-		var defects, open, explained, trips []judged
-		for _, c := range notable {
-			verdict, value := c.Status["verdict"][i], c.Status["value"][i]
-			if rt := c.Status["roundtrip"][i]; rt == statusRTDiff || rt == statusRTUnwrite || rt == statusRTUnread {
-				trips = append(trips, c)
-			}
-			switch {
-			case isDefect(verdict) || value == statusDiff || verdict == statusError:
-				defects = append(defects, c)
-			case isDiff(verdict) || isDiff(value):
-				open = append(open, c)
-			case isExplained(verdict):
-				explained = append(explained, c)
-			}
+// sourcePage is one parser's page: its unexplained differences, then its open questions, round-trip differences
+// and explained differences.
+func sourcePage(base view, i int, s sourceInfo, notable []judged) view {
+	v := base
+	v.Root, v.Source, v.Index, v.Title = "../", s, i, s.ID
+	var defects, open, explained, trips []judged
+	for _, c := range notable {
+		verdict, value := c.Status["verdict"][i], c.Status["value"][i]
+		if rt := c.Status["roundtrip"][i]; rt == statusRTDiff || rt == statusRTUnwrite || rt == statusRTUnread {
+			trips = append(trips, c)
 		}
-		// Every unexplained difference is listed: each is a defect in the source or in the corpus.
-		v.Sections = append(v.Sections, section{
-			Title: fmt.Sprintf("Unexplained: %d", len(defects)),
-			Lead: "Cases the parser reads otherwise than the corpus, or fails on, " +
-				"with no settled rule, declared stand, departure or open tag to explain it.",
-			Cases: defects,
-		})
-		for _, sec := range []section{
-			{
-				Title: fmt.Sprintf("Open questions: %d", len(open)),
-				Lead: "Cases carrying a tag the stance file says nothing about, which the parser reads " +
-					"otherwise than the corpus. Declare a stand on the tag to move them out of this list.",
-				Cases: open,
-			},
-			{
-				Title: fmt.Sprintf("Round trip: %d", len(trips)),
-				Lead:  "Cases whose value does not come back the same when the parser writes it as YAML and reads it again.",
-				Cases: trips,
-			},
-			{
-				Title: fmt.Sprintf("Explained: %d", len(explained)),
-				Lead:  "Cases a settled rule, a declared stand or a departure explains. The reasons table counts them.",
-				Cases: explained,
-			},
-		} {
-			sec.Cases, sec.Truncated = capped(sec.Cases, mostPerList)
-			v.Sections = append(v.Sections, sec)
+		switch {
+		case isDefect(verdict) || value == statusDiff || verdict == statusError:
+			defects = append(defects, c)
+		case isDiff(verdict) || isDiff(value):
+			open = append(open, c)
+		case isExplained(verdict):
+			explained = append(explained, c)
 		}
-		pages["source/"+pageName(s.ID)+".html"] = v
 	}
-
-	cases := notable
-	for name, v := range tripPages(base, judgedCases) {
-		pages[name] = v
-		cases = append(cases, v.Cases...)
+	// Every unexplained difference is listed: each is a defect in the source or in the corpus.
+	v.Sections = append(v.Sections, section{
+		Title: fmt.Sprintf("Unexplained: %d", len(defects)),
+		Lead: "Cases the parser reads otherwise than the corpus, or fails on, " +
+			"with no settled rule, declared stand, departure or open tag to explain it.",
+		Cases: defects,
+	})
+	for _, sec := range []section{
+		{
+			Title: fmt.Sprintf("Open questions: %d", len(open)),
+			Lead: "Cases carrying a tag the stance file says nothing about, which the parser reads " +
+				"otherwise than the corpus. Declare a stand on the tag to move them out of this list.",
+			Cases: open,
+		},
+		{
+			Title: fmt.Sprintf("Round trip: %d", len(trips)),
+			Lead:  "Cases whose value does not come back the same when the parser writes it as YAML and reads it again.",
+			Cases: trips,
+		},
+		{
+			Title: fmt.Sprintf("Explained: %d", len(explained)),
+			Lead:  "Cases a settled rule, a declared stand or a departure explains. The reasons table counts them.",
+			Cases: explained,
+		},
+	} {
+		sec.Cases, sec.Truncated = capped(sec.Cases, mostPerList)
+		v.Sections = append(v.Sections, sec)
 	}
-	for _, r := range base.Reasons {
-		if len(r.Examples) == 0 {
-			continue
-		}
-		v := base
-		v.Root, v.Reason, v.Title = "../", r, r.Source+": "+labelIn(r.Question, r.Status)
-		v.Cases, v.Truncated = r.Examples, r.Cases-len(r.Examples)
-		pages[r.Page] = v
-		// A reason may cover a case that is otherwise unremarkable, such as an acceptance under a declined rule.
-		cases = append(cases, r.Examples...)
-	}
-
-	return pages, cases
+	return v
 }
 
 // tripListed are the round-trip statuses whose cases get a list page.
