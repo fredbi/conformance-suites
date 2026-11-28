@@ -691,6 +691,7 @@ func writeReport(results string, opts reportOptions, warn io.Writer) error {
 		"labelIn":  labelIn,
 		"valueWhy": func(c judged, i int) *reason { return c.ValueWhy[i] },
 		"size":     size,
+		"plus":     func(a, b int) int { return a + b },
 		"seconds": func(st corpusStats, i int) string {
 			if i >= len(st.Seconds) {
 				return "none"
@@ -822,7 +823,7 @@ func buildPages(h head, base view, judgedCases, notable []judged) (map[string]vi
 						cv.Root, cv.Title = "../../", s.ID+": "+r.Name
 						cv.Lead = fmt.Sprintf("The cases carrying %s that %s %s, with no reason in its stance file "+
 							"or only an open tag. Hover over a parser's cell to see the reason.", r.Name, s.ID, cell.what)
-						cv.Cases, cv.Truncated = capped(cell.cases)
+						cv.Cases, cv.Truncated = capped(cell.cases, mostPerKey)
 						pages[cell.page] = cv
 					}
 				}
@@ -873,7 +874,7 @@ func buildPages(h head, base view, judgedCases, notable []judged) (map[string]vi
 				Cases: explained,
 			},
 		} {
-			sec.Cases, sec.Truncated = capped(sec.Cases)
+			sec.Cases, sec.Truncated = capped(sec.Cases, mostPerList)
 			v.Sections = append(v.Sections, sec)
 		}
 		pages["source/"+pageName(s.ID)+".html"] = v
@@ -937,7 +938,7 @@ func tripPages(base view, judgedCases []judged) map[string]view {
 			v := base
 			col := columns[status]
 			v.Root, v.Title, v.Lead = "../", s.ID+": round trip, "+col.Label, col.Help
-			v.Cases, v.Truncated = capped(listed)
+			v.Cases, v.Truncated = capped(listed, mostPerList)
 			pages[tripPage(s.ID, status)] = v
 		}
 	}
@@ -988,7 +989,7 @@ func listPage(base view, kind, name string, notable []judged) view {
 			lv.Cases = append(lv.Cases, c)
 		}
 	}
-	lv.Cases, lv.Truncated = capped(lv.Cases)
+	lv.Cases, lv.Truncated = capped(lv.Cases, mostPerKey)
 
 	return lv
 }
@@ -1001,9 +1002,15 @@ func keysOf(kind string, c judged) []string {
 	return c.Features
 }
 
-// capped keeps a list page readable: the first cases, and how many more there are.
-func capped(cases []judged) ([]judged, int) {
-	const most = 500
+// mostPerList caps a parser's lists and the round-trip lists; mostPerKey caps the list of one tag or feature, of which
+// there are hundreds, each row of a list a cell per parser.
+const (
+	mostPerList = 500
+	mostPerKey  = 100
+)
+
+// capped keeps a list page readable: it returns the first most cases, and how many more there are.
+func capped(cases []judged, most int) ([]judged, int) {
 	if len(cases) <= most {
 		return cases, 0
 	}

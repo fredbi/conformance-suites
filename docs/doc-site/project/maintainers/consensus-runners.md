@@ -143,6 +143,8 @@ opened from disk works without a web server; the case page needs JavaScript. `ca
 statuses and the facts that cases share, which the cases name by number. The viewer knows nothing of YAML, so a
 report on another grammar can reuse it.
 
+A list of cases stops at 500, and the list of one tag or feature at 100; each says so at the top.
+
 ### Bumping a pin
 
 Every parser is pinned in `docker/Dockerfile`: the Debian and Go images, the reference parser's commits, libfyaml's

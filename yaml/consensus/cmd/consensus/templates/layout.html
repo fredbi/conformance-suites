@@ -26,6 +26,7 @@
 {{end}}
 
 {{define "caserows"}}
+{{if .Truncated}}<p class="muted">The first {{len .Cases}} of {{plus (len .Cases) .Truncated}} cases are listed.</p>{{end}}
 <div class="wrap"><table>
 <tr><th class="name">case</th><th class="name">tags</th><th>corpus</th>{{range .Head.Sources}}<th>{{.ID}}</th>{{end}}</tr>
 {{range $c := .Cases}}
@@ -36,5 +37,5 @@
 </tr>
 {{end}}
 </table></div>
-{{if .Truncated}}<p class="muted">The first {{len .Cases}} are listed, and {{.Truncated}} more are not. <a href="{{.Root}}tags.html">By tag</a> counts every case.</p>{{end}}
+{{if .Truncated}}<p class="muted">{{.Truncated}} more are not listed. <a href="{{.Root}}tags.html">By tag</a> counts every case.</p>{{end}}
 {{end}}
