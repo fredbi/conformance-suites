@@ -1,36 +1,6 @@
 {{define "case.html"}}{{template "top" .}}
-{{$c := .Case}}
-<h1>{{$c.Name}}</h1>
-<p class="muted">sha256 {{$c.SHA}}</p>
-
-<h2>Document</h2>
-<pre>{{doc $c.Src}}</pre>
-
-<h2>Corpus</h2>
-<table>
-<tr><td class="name">grammar</td><td class="name">{{if $c.WellFormed}}valid{{else}}invalid{{end}}{{if $c.Opaque}} (opaque bytes){{end}}{{if and $c.WellFormed $c.VerdictAt}}<span class="muted">, vouched for up to {{$c.VerdictAt}}</span>{{end}}</td></tr>
-{{range rules $c}}<tr><td class="name"><a href="../tag/{{pagename .Tag}}.html">{{.Tag}}</a></td><td class="name">{{if eq .Settled "reject"}}reject from {{.Stage}} on{{else if eq .Settled "accept"}}accept from {{.Stage}} on{{else}}open from {{.Stage}} on: each parser's stance decides{{end}}{{with .Because}}<span class="muted">, {{.}}</span>{{end}}</td></tr>
-{{else}}<tr><td class="name">tags</td><td class="name">none</td></tr>{{end}}
-<tr><td class="name">features</td><td class="name">{{range $c.Features}}{{.}} {{else}}none{{end}}</td></tr>
-<tr><td class="name">meaning ({{if $c.Meaning}}{{$c.Meaning.Under}}{{else}}none stated{{end}})</td><td class="name"><code>{{meaning $c}}</code></td></tr>
-</table>
-
-<h2>Answer groups</h2>
-{{range $q := .Questions}}
-<h3>{{$q.ID}}{{if split $c $q.ID}} <span class="s-split">split</span>{{end}}</h3>
-{{range groups $c $q.ID}}<p><b>{{range .Sources}}{{.}} {{end}}</b></p><pre>{{.Answer}}</pre>{{else}}<p class="muted">No source answered.</p>{{end}}
-{{end}}
-
-<h2>Each parser</h2>
-<div class="wrap"><table>
-<tr><th class="name">parser</th><th class="name">verdict</th><th class="name">value</th><th class="name">round trip</th><th class="name">reason</th><th class="name">message</th></tr>
-{{range $i, $s := .Head.Sources}}{{$a := answerOf $c $i}}
-<tr><td class="name">{{$s.ID}}</td>
-<td class="name"><span class="{{cls (status $c "verdict" $i)}}">{{label (status $c "verdict" $i)}}</span> <span class="muted">{{$a.Verdict}}{{if $a.RefusedBy}} by the {{$a.RefusedBy}}{{end}}</span></td>
-<td class="name"><span class="{{cls (status $c "value" $i)}}">{{status $c "value" $i}}</span></td>
-<td class="name"><span class="{{cls (status $c "roundtrip" $i)}}">{{status $c "roundtrip" $i}}</span>{{with $a.RoundTrip}}{{if or .YAML .Message}}<details><summary>document {{.Doc}}</summary>{{with .Message}}<p>{{.}}</p>{{end}}{{with .YAML}}<p class="muted">written</p><pre>{{.}}</pre>{{end}}{{with .Again}}<p class="muted">read back</p><pre>{{.}}</pre>{{end}}</details>{{end}}{{end}}</td>
-<td class="name">{{with why $c $i}}{{.Text}}{{end}}{{with valueWhy $c $i}}{{if why $c $i}}<br>{{end}}value: {{.Text}}{{end}}</td>
-<td class="name">{{$a.Message}}</td></tr>
-{{end}}
-</table></div>
+<div id="case"><p class="muted">Loading the case…</p></div>
+<noscript><p>The case pages need JavaScript: viewer.js reads each case from the cases directory.</p></noscript>
+<script src="viewer.js"></script>
+<script src="cases/meta.js"></script>
 {{template "bottom" .}}{{end}}

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/go-openapi/testify/v2/assert"
@@ -345,8 +346,26 @@ func TestWriteReportRendersEveryPage(t *testing.T) {
 		assert.NoError(t, err, page)
 		assert.Contains(t, string(got), `<a href="https://example.com/docs/">Documentation</a>`, page)
 	}
-	_, err = os.Stat(filepath.Join(out, "style.css"))
-	assert.NoError(t, err, "style.css")
+	for _, file := range []string{"style.css", "viewer.js", "case.html", "cases/meta.js"} {
+		_, err = os.Stat(filepath.Join(out, file))
+		assert.NoError(t, err, file)
+	}
+
+	shards, err := filepath.Glob(filepath.Join(out, "cases", "[0-9a-f][0-9a-f].js"))
+	assert.NoError(t, err)
+	assert.NotEmpty(t, shards)
+	for _, shard := range shards {
+		b, err := os.ReadFile(shard)
+		assert.NoError(t, err)
+		body, ok := strings.CutPrefix(strings.TrimSpace(string(b)), "consensusViewer.shard(")
+		assert.True(t, ok, shard)
+		var entries map[string]viewerCase
+		assert.NoError(t, json.Unmarshal([]byte(strings.TrimSuffix(body, ");")), &entries), shard)
+		for id, e := range entries {
+			assert.True(t, strings.HasPrefix(id, strings.TrimSuffix(filepath.Base(shard), ".js")), id)
+			assert.Len(t, e.Rows, len(h.Sources), id)
+		}
+	}
 }
 
 func withTrip(a consensus.Answer, result consensus.RoundTripResult) consensus.Answer {

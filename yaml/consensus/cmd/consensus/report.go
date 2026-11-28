@@ -23,7 +23,7 @@ import (
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/consensus"
 )
 
-//go:embed templates/*.html templates/*.css
+//go:embed templates/*.html templates/*.css templates/*.js
 var templates embed.FS
 
 // The statuses a source gets on each question.
@@ -629,7 +629,6 @@ type view struct {
 	Grid      grid
 	Title     string
 	Cases     []judged
-	Case      judged
 	Source    sourceInfo
 	Index     int
 	Root      string
@@ -687,14 +686,10 @@ func writeReport(results string, opts reportOptions, warn io.Writer) error {
 		"status":   func(c judged, q string, i int) string { return c.Status[q][i] },
 		"count":    func(s summary, q string, i int, st string) int { return s.Counts[q][i][st] },
 		"split":    func(c judged, q string) bool { return c.Split[q] },
-		"groups":   func(c judged, q string) []consensus.Group { return c.Groups[q] },
-		"answerOf": func(c judged, i int) consensus.Answer { return c.Answers[i] },
 		"why":      func(c judged, i int) *reason { return c.Why[i] },
 		"label":    statusLabel,
 		"labelIn":  labelIn,
 		"valueWhy": func(c judged, i int) *reason { return c.ValueWhy[i] },
-		"lines":    func(s []string) string { return strings.Join(s, "\n") },
-		"doc":      document,
 		"size":     size,
 		"seconds": func(st corpusStats, i int) string {
 			if i >= len(st.Seconds) {
@@ -709,18 +704,7 @@ func writeReport(results string, opts reportOptions, warn io.Writer) error {
 			return v
 		},
 		"pagename": pageName,
-		"meaning": func(c judged) string {
-			if c.Meaning == nil {
-				return ""
-			}
-			if c.Meaning.Cyclic {
-				return "(cyclic: no JSON form)"
-			}
-
-			return string(c.Meaning.JSON)
-		},
-		"cls":   statusClass,
-		"rules": func(c judged) []tagRule { return tagRules(h.Corpus.Vocabulary, c.Tags) },
+		"cls":      statusClass,
 		"groupsIn": func(groups []reasonGroup, question, source string) []reasonGroup {
 			var out []reasonGroup
 			for _, g := range groups {
@@ -760,7 +744,7 @@ func writeReport(results string, opts reportOptions, warn io.Writer) error {
 		}
 	}
 
-	pages := buildPages(h, base, judgedCases, notable)
+	pages, viewed := buildPages(h, base, judgedCases, notable)
 
 	for name, v := range pages {
 		page := "list.html"
@@ -769,7 +753,7 @@ func writeReport(results string, opts reportOptions, warn io.Writer) error {
 			page = "index.html"
 		case name == "tags.html" || name == "features.html":
 			page = "grid.html"
-		case strings.HasPrefix(name, "case/"):
+		case name == "case.html":
 			page = "case.html"
 		case strings.HasPrefix(name, "reason/"):
 			page = "reason.html"
@@ -779,7 +763,11 @@ func writeReport(results string, opts reportOptions, warn io.Writer) error {
 		}
 	}
 
-	return writeStatic(dir, "style.css")
+	if err := writeCases(dir, h, qs, viewed); err != nil {
+		return err
+	}
+
+	return writeStatic(dir, "style.css", "viewer.js")
 }
 
 // writeStatic copies the named files from the templates into dir, unchanged: the files every page links to.
@@ -799,8 +787,8 @@ func writeStatic(dir string, names ...string) error {
 
 // buildPages lays out every page of the report but the templates' own work: the summary, the two grids with a
 // list page per row, a page per source, and a page per notable case.
-func buildPages(h head, base view, judgedCases, notable []judged) map[string]view {
-	pages := map[string]view{"index.html": base}
+func buildPages(h head, base view, judgedCases, notable []judged) (map[string]view, []judged) {
+	pages := map[string]view{"index.html": base, "case.html": base}
 
 	vocabulary := make([]string, 0, len(h.Corpus.Vocabulary))
 	help := map[string]string{}
@@ -908,13 +896,7 @@ func buildPages(h head, base view, judgedCases, notable []judged) map[string]vie
 		cases = append(cases, r.Examples...)
 	}
 
-	for _, c := range cases {
-		v := base
-		v.Root, v.Case, v.Title = "../", c, c.Name
-		pages["case/"+c.Short()+".html"] = v
-	}
-
-	return pages
+	return pages, cases
 }
 
 // tripListed are the round-trip statuses whose cases get a list page.

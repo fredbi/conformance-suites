@@ -136,6 +136,13 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" conformance-consensus
 The script also writes the results header to `hack/doc-site/hugo/data/consensus.json`, which the reference page
 reads. Both outputs are gitignored.
 
+The report is static HTML: a summary, the grids by tag and by feature, a page per parser, per reason and per tag or
+feature, and one page, `case.html`, for every case. `case.html#<id>` shows one case with `viewer.js`, from
+`cases/<xx>.js`, where `xx` is the first two hex digits of the id. These files are scripts, not JSON, so a report
+opened from disk works without a web server; the case page needs JavaScript. `cases/meta.js` lists the parsers, the
+statuses and the facts that cases share, which the cases name by number. The viewer knows nothing of YAML, so a
+report on another grammar can reuse it.
+
 ### Bumping a pin
 
 Every parser is pinned in `docker/Dockerfile`: the Debian and Go images, the reference parser's commits, libfyaml's

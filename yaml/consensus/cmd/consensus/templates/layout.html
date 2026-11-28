@@ -29,7 +29,7 @@
 <div class="wrap"><table>
 <tr><th class="name">case</th><th class="name">tags</th><th>corpus</th>{{range .Head.Sources}}<th>{{.ID}}</th>{{end}}</tr>
 {{range $c := .Cases}}
-<tr><td class="name"><a href="{{$.Root}}case/{{$c.Short}}.html">{{$c.Name}}</a></td>
+<tr><td class="name"><a href="{{$.Root}}case.html#{{$c.Short}}">{{$c.Name}}</a></td>
 <td class="name">{{range $c.Tags}}{{.}} {{end}}</td>
 <td>{{if $c.WellFormed}}accept{{else}}refuse{{end}}</td>
 {{range $i, $s := $.Head.Sources}}{{$v := status $c "verdict" $i}}{{$x := status $c "value" $i}}<td{{with why $c $i}} title="{{.Text}}"{{end}}><span class="{{cls $v}}">{{label $v}}</span>{{if or (eq $x "diff") (eq $x "diff, tagged") (eq $x "different, explained")}}<br><span class="{{cls $x}}"{{with valueWhy $c $i}} title="{{.Text}}"{{end}}>value {{labelIn "value" $x}}</span>{{end}}{{$rt := status $c "roundtrip" $i}}{{if or (eq $rt "different") (eq $rt "unwritable") (eq $rt "unreadable")}}<br><span class="s-diff">round trip {{$rt}}</span>{{end}}</td>{{end}}

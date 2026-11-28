@@ -16,7 +16,8 @@
 //
 // check lists the sources and whether each can be run. run writes one line naming the corpus and the sources, then
 // one line per case with every source's answer. report reads those results and writes a static site: a summary, a
-// grid by tag, a grid by feature, a page per source, and a page per case some source reads otherwise.
+// grid by tag, a grid by feature, a page per source, and the cases some source reads otherwise, which case.html shows
+// one at a time from the cases directory.
 //
 // run runs the sources one after another, each in driver processes of its own: the drive subcommand, which run
 // starts and nobody else needs to. A parser that panics or hangs costs its own answers only. A source whose drivers
