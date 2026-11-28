@@ -1,76 +1,23 @@
 // SPDX-FileCopyrightText: Copyright 2025 go-swagger maintainers
 // SPDX-License-Identifier: Apache-2.0
 
-// Package goyaml reads a document with go.yaml.in/yaml/v3, the third reading
-// the corpus can consult.
-//
-// # Why a third
-//
-// [github.com/go-openapi/conformance-suites/yaml/consensus/libfyaml] is the
-// yardstick: a separate implementation, in C, by the author of the
-// specification's own test suite. Where it and this library agree, a stated
-// meaning rests on two readings. Where they disagree, two readings settle
-// nothing -- one of them is wrong and neither can say which.
-//
-// This is the tie-breaker, and it is deliberately the *other* kind of
-// implementation: the same language and the same memory model as ours, so a
-// disagreement between the two of us is about YAML rather than about Go, while
-// a disagreement with libfyaml may be about either.
-//
-// Not goccy/go-yaml, which this library is a fork of. A fork agreeing with its
-// upstream is evidence of nothing at all.
-//
-// # What it is not
-//
-// yaml.v3 has its own well-known departures -- it implements a good deal of
-// YAML 1.1 and it is not a conformance oracle. It is consulted the way a
-// second opinion is consulted, and a corpus entry that rests on it says so.
-//
-// # A refusal from here is not a syntax verdict
-//
-// [Load] calls yaml.Unmarshal, which constructs as it reads, so an error may be
-// the loader declining to build a value rather than the parser refusing the
-// document. libfyaml's binding has the same property and says so; this one used
-// not to.
-//
-// It cost a register entry on 2026-09-13. "{a: !!bool &x}" is refused here and
-// by libfyaml, and that was written down as both implementations refusing the
-// document -- when what they refuse is a boolean built from an empty node.
-// Asked as "{a: !!str &x}" both read it, and the document had been valid all
-// along.
-//
-// It cuts the other way too. yaml.v3 separates the two in its own messages --
-// "did not find expected ',' or '}'" comes from the parser and
-// "invalid map key: []interface {}" from the loader after a clean parse -- so a
-// refusal here is evidence when the message is the first kind. Reading the
-// first kind as construction would have dismissed a real disagreement about
-// 7.4.2. Quote the message into the entry that rests on it.
-//
-// Ask [github.com/go-openapi/conformance-suites/yaml/consensus/perlref] when the
-// question is whether a document is YAML at all. It emits events, resolves
-// nothing and builds nothing, so it cannot make either mistake.
 package goyaml
 
 import "github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/yamlv3"
 
-// Load reads src and returns what yaml.v3 makes of each document in it.
+// Load decodes each document in src into any with yaml.NewDecoder, and returns the values in order.
 //
-// The Go values rather than JSON, because JSON is a lossy medium for this
-// question and the loss is sometimes the finding. yaml.v3 keeps a mapping key's
-// type -- float64(1) for "1.0", int(1) for "1", nil for "~" -- so it reads
-// "1.0: a" into a map JSON cannot name at all, where this library stringifies
-// the key to "1" and libfyaml stringifies it to "1.0". A JSON-only reading
-// would have reported that as an error and hidden the third answer.
+// The values keep yaml.v3's types, where JSON would lose them: "1.0: a" gives a map with the float64 key 1,
+// "1: a" one with the int key 1, and "~: a" one with the nil key.
+// The error starts with "yaml.v3: " and wraps yaml.v3's own.
 func Load(src []byte) ([]any, error) { return yamlv3.Load(src) }
 
-// LoadJSON is [Load] rendered as JSON, one string per document, which is what
-// makes it comparable with libfyaml.Load.
+// LoadJSON is [Load], with each document's value written as JSON, to compare with libfyaml.Load.
 //
-// ErrNotJSON says the document was read and JSON has no spelling for what came
-// back: a non-string mapping key, a cycle, a NaN. That is an answer about the
-// document rather than a failure of this function, so it is a named error and
-// not a generic one.
+// It returns [ErrNotJSON] when yaml.v3 reads the document and JSON cannot write the value:
+// a float or nil key, as in "1.0: a" or "~: a", a NaN or an infinity.
+// An int key is written as a string, so "1: a" gives {"1":"a"}.
 func LoadJSON(src []byte) ([]string, error) { return yamlv3.LoadJSON(src) }
 
-// ErrNotJSON says a document was read and JSON cannot write what came back.
+// ErrNotJSON is the error [LoadJSON] returns when JSON cannot write a value yaml.v3 read.
 var ErrNotJSON = yamlv3.ErrNotJSON
