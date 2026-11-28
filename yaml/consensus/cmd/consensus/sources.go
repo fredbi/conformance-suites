@@ -113,12 +113,14 @@ var goopenapiReader = sync.OnceValue(func() *goopenapi.Reader { return goopenapi
 var perlrefParser = sync.OnceValue(func() *perlref.Parser { return perlref.New(perlref.Home()) })
 
 func perlrefAnswer(ctx context.Context, src []byte) consensus.Answer {
-	events, ok, err := perlrefParser().Events(ctx, src)
+	events, ok, msg, err := perlrefParser().Events(ctx, src)
 	if err != nil {
 		return failed(err)
 	}
 	if !ok {
-		return consensus.Answer{Verdict: consensus.Refuse, RefusedBy: consensus.Parser, Events: events}
+		return consensus.Answer{
+			Verdict: consensus.Refuse, RefusedBy: consensus.Parser, Events: events, Message: consensus.FirstLine(msg),
+		}
 	}
 
 	return consensus.Answer{Verdict: consensus.Accept, Docs: countDocs(events), Events: events}

@@ -29,12 +29,37 @@ func TestOneProcessAnswersAsAProcessPerDocument(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%q: %v", src, err)
 		}
-		events, ok, err := p.Events(context.Background(), []byte(src))
+		events, ok, _, err := p.Events(context.Background(), []byte(src))
 		if err != nil {
 			t.Fatalf("%q: %v", src, err)
 		}
 		if wantEvents = viaJSON(t, wantEvents); ok != wantOK || !slices.Equal(events, wantEvents) {
 			t.Errorf("%q: got %v %q, want %v %q", src, ok, events, wantOK, wantEvents)
+		}
+	}
+}
+
+// TestARefusalCarriesTheParsersMessage checks that a refusal keeps the parser's message, without the place in the
+// parser's own source that Perl appends.
+func TestARefusalCarriesTheParsersMessage(t *testing.T) {
+	if !perlref.Available() {
+		t.Skip("the reference parser is not installed: run hack/conformance/install-reference-parser.sh")
+	}
+
+	p := perlref.New(perlref.Home())
+	defer p.Close()
+
+	for src, want := range map[string]string{
+		"a: [1\n":                        "Parser finished before end of input",
+		"%YAML 1.2\n%YAML 1.2\n---\na\n": "Multiple %YAML directives not allowed",
+		"a: 1\n":                         "",
+	} {
+		_, _, msg, err := p.Events(context.Background(), []byte(src))
+		if err != nil {
+			t.Fatalf("%q: %v", src, err)
+		}
+		if msg != want {
+			t.Errorf("%q: got message %q, want %q", src, msg, want)
 		}
 	}
 }

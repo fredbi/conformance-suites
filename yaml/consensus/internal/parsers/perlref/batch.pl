@@ -3,6 +3,7 @@
 #
 # Reads one JSON line per document on stdin, {"src": "<base64>"}, parses it with the YAML reference parser, and writes
 # one JSON line per document on stdout: {"ok": true|false, "events": "<test.event lines>", "error": "<why>"}.
+# The error is the parser's die message, without the " at Parser.pm line 67, <STDIN> line 3." Perl appends to it.
 #
 # The parser loads once for the whole run: loading it costs about 65 ms, more than parsing most documents. Run it as
 # perl -I<home>/lib -I<home>/ext/perl/lib/perl5 batch.pl, where <home> is the reference parser's checkout.
@@ -26,6 +27,7 @@ while (my $line = <STDIN>) {
   my $parser = Parser->new(TestReceiver->new);
   my $ok = eval { $parser->parse($yaml); 1 };
   my $error = $ok ? '' : "$@";
+  $error =~ s/ at \S+ line \d+(?:, <\w+> (?:line|chunk) \d+)?\.\n\z//;
   my $events = eval { $parser->{receiver}->output() } // '';
   print $json->encode({ok => $ok ? JSON::PP::true : JSON::PP::false, events => $events, error => $error}), "\n";
 }

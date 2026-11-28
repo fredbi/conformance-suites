@@ -41,7 +41,7 @@ departures:
     because: the parser does not check the version number of a %YAML directive
 
 # The reference parser shares a grammar lineage with YAMLStar's, and rejects the same documents for the same causes.
-# Its adapter keeps no message, so these departures match the source alone.
+# Nearly all its refusals say "Parser finished before end of input", so these departures match the source alone.
   - id: lone-cr-break
     rejects: valid
     match:

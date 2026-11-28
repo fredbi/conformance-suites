@@ -41,15 +41,16 @@ type answer struct {
 }
 
 // Events parses src and returns its event stream in yaml-test-suite test.event form, and whether the parser accepted
-// it. A refused document returns the events up to the refusal.
+// it. A refused document returns the events up to the refusal, and msg, the parser's message: most often "Parser
+// finished before end of input".
 //
 // When ctx ends first, or the process dies, Events returns an error and the next call starts a new process.
-func (p *Parser) Events(ctx context.Context, src []byte) (events []string, ok bool, err error) {
+func (p *Parser) Events(ctx context.Context, src []byte) (events []string, ok bool, msg string, err error) {
 	var a answer
 	if err := p.child.Ask(ctx, struct {
 		Src []byte `json:"src"`
 	}{src}, &a); err != nil {
-		return nil, false, err
+		return nil, false, "", err
 	}
 
 	for line := range strings.SplitSeq(a.Events, "\n") {
@@ -58,7 +59,7 @@ func (p *Parser) Events(ctx context.Context, src []byte) (events []string, ok bo
 		}
 	}
 
-	return events, a.OK, nil
+	return events, a.OK, a.Error, nil
 }
 
 // Close ends the process.
