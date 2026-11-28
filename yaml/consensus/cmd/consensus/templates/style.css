@@ -22,7 +22,7 @@ pre { background:var(--head); padding:8px; overflow:auto; white-space:pre-wrap; 
 .zero { color:var(--muted); }
 .wrap { overflow-x:auto; }
 .s-acceptedagainsttherules { color:var(--diff); font-weight:600; }
-.s-rejectedsettled, .s-rejectedasdeclared, .s-rejectedexplained, .s-acceptedexplained, .s-differentexplained { color:var(--ok); font-style:italic; }
+.s-rejectedsettled, .s-rejectedasdeclared, .s-rejectedexplained, .s-acceptedexplained, .s-differentexplained, .s-differsexplained { color:var(--ok); font-style:italic; }
 .s-different, .s-unwritable, .s-unreadable { color:var(--diff); font-weight:600; }
 .s-same { color:var(--ok); }
 .s-acceptedtagged, .s-rejectedtagged { color:var(--tag); font-weight:600; }

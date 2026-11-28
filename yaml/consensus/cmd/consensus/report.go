@@ -44,6 +44,8 @@ const (
 	statusRTUnwrite = "unwritable"
 	statusRTUnread  = "unreadable"
 	statusRTCyclic  = "cyclic"
+	// statusRTExplained is a round trip that does not come back the same, for a reason the stance file gives.
+	statusRTExplained = "differs, explained"
 )
 
 // question is one of the three things the report compares, and the summary table it gets on the index.
@@ -244,8 +246,10 @@ func questionsFor(st corpusStats, sources []sourceInfo) []question {
 				"Each parser writes the value it read back as YAML with its own encoder, reads that again, and " +
 					"compares the two values in its own types, so an int that comes back as a float differs. " +
 					"yaml.v3 uses yaml.Marshal and yaml.Unmarshal; go-yaml uses codec.NewDecoder, codec.Marshal and " +
-					"codec.Unmarshal. The corpus states nothing here: the check is decode(encode(decode(d))) " +
-					"against decode(d), on every document the parser accepts.",
+					"codec.Unmarshal; libfyaml its Python binding's dumps and loads_all; hsyaml encodeNode and " +
+					"decodeNode. yamlstar writes with yaml -y and reads with yaml -j, and its two readings are compared " +
+					"as JSON, the only form its command shows. The corpus states nothing here: the check is " +
+					"decode(encode(decode(d))) against decode(d), on every document the parser accepts.",
 			},
 			Bands: []band{
 				{Label: "documents the parser accepts", Columns: []column{
@@ -255,6 +259,8 @@ func questionsFor(st corpusStats, sources []sourceInfo) []question {
 					{statusRTUnwrite, "cannot write", "The encoder fails on a value the decoder built."},
 					{statusRTUnread, "cannot read back", "The decoder rejects what the encoder wrote."},
 					{statusRTCyclic, "cyclic", "The value holds a cycle, which the runner does not hand to the encoder."},
+					{statusRTExplained, "explained", "The document does not come back the same, and a departure in " +
+						"the stance file says why. The case page shows the result."},
 				}},
 				{Columns: []column{
 					{statusRefused, "rejected", "The parser rejects the document, so there is nothing to write back."},
@@ -293,6 +299,8 @@ type judged struct {
 	Why []*reason
 	// ValueWhy is the reason for each source's value status.
 	ValueWhy []*reason
+	// TripWhy is the reason for each source's round-trip status, when a departure explains it.
+	TripWhy []*reason
 }
 
 // Short is the case's file name in the report: a digest of its name, because two cases may hold the same bytes and
@@ -322,6 +330,7 @@ func judge(rec record, sources []sourceInfo, stances []parserStance) judged {
 	j := judged{
 		record: rec, Status: map[string][]string{}, Groups: map[string][]consensus.Group{}, Split: map[string]bool{},
 		Why: make([]*reason, len(rec.Answers)), ValueWhy: make([]*reason, len(rec.Answers)),
+		TripWhy: make([]*reason, len(rec.Answers)),
 	}
 
 	verdicts, values := map[string]string{}, map[string]string{}
@@ -357,6 +366,7 @@ func judge(rec record, sources []sourceInfo, stances []parserStance) judged {
 		// acceptance. The group names the stage that refused.
 		verdicts[a.Source], plain[a.Source] = verdictGroup(a, ps.Table.At)
 		j.Status["verdict"][i], j.Why[i] = classifyVerdict(rec, a, ps)
+		j.Status["roundtrip"][i], j.TripWhy[i] = classifyTrip(rec, a, ps, j.Status["roundtrip"][i])
 
 		if a.Verdict == consensus.Accept && a.JSON != nil {
 			values[a.Source] = strings.Join(a.JSON, "\n")
@@ -592,7 +602,7 @@ func buildGrid(title, kind string, cases []judged, sources []sourceInfo, keys fu
 
 // quietValues are the value statuses that make no case worth a page.
 var quietValues = []string{
-	statusRTSame, statusRTCyclic, statusRefused, statusValRefTagged, statusValRefused, statusNoValue, statusNotScored, statusNoAnswer,
+	statusRTSame, statusRTCyclic, statusRTExplained, statusRefused, statusValRefTagged, statusValRefused, statusNoValue, statusNotScored, statusNoAnswer,
 }
 
 // isDiff says whether a status is a difference from the corpus that nothing explains, or that an open tag may.

@@ -57,7 +57,9 @@ type departureFile struct {
 	Rejects string `yaml:"rejects"`
 	// Accepts is "invalid" for a departure that accepts documents the corpus rejects.
 	Accepts string `yaml:"accepts"`
-	// Differs is "value" for a departure that builds another value than the corpus states.
+	// Differs is "value" for a departure that builds another value than the corpus states, and "roundtrip" for one
+	// whose value does not come back the same through the parser's encoder and decoder. A round-trip departure
+	// matches its message against the encoder's or the decoder's error, and its value against the YAML written.
 	Differs string    `yaml:"differs"`
 	Match   matchFile `yaml:"match"`
 	// Kind is position, leniency or defect.
@@ -93,6 +95,8 @@ type parserStance struct {
 	Rejecting, Accepting []*departure
 	// Differing are the departures that explain a value other than the corpus states.
 	Differing []*departure
+	// RoundTripping are the departures that explain a round trip that does not come back the same.
+	RoundTripping []*departure
 }
 
 // departure is one known departure, with its match compiled.
@@ -214,8 +218,10 @@ func (ps *parserStance) fill(f stanceFile, vocabulary stance.Vocabulary) error {
 			ps.Accepting = append(ps.Accepting, dep)
 		case d.Differs == "value" && d.Rejects == "" && d.Accepts == "":
 			ps.Differing = append(ps.Differing, dep)
+		case d.Differs == "roundtrip" && d.Rejects == "" && d.Accepts == "":
+			ps.RoundTripping = append(ps.RoundTripping, dep)
 		default:
-			return fmt.Errorf("departures: %s: give one of rejects: valid, accepts: invalid or differs: value", d.ID)
+			return fmt.Errorf("departures: %s: give one of rejects: valid, accepts: invalid, differs: value or differs: roundtrip", d.ID)
 		}
 	}
 

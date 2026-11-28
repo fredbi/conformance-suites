@@ -156,3 +156,20 @@ departures:
     because: >-
       HsYAML reads every document with the 1.2 core schema, a %YAML 1.1 document too, where the corpus reads it
       with the 1.1 types: "062" stays 62 for the octal 50, and "n" stays a string for false
+
+# HsYAML's encoder, encodeNode, writes most values back so that decodeNode reads the same; it writes tags as they
+# resolved, without escaping them again.
+  - id: tag-written-unescaped
+    differs: roundtrip
+    match:
+      message: "Expected start of line|Lexical error near|Unexpected '!'"
+    kind: defect
+    because: >-
+      encodeNode writes a tag's characters as they are, with no %-escape: a "[", a "]" or a "!" in a tag
+      ("!!i[nt", "!!!str") or a NUL from "%00" makes the written YAML unreadable
+  - id: local-tag-written-as-secondary
+    differs: roundtrip
+    match: {src: '!<!!'}
+    kind: defect
+    because: >-
+      encodeNode writes the local tag "!<!!foo>" as "!!foo", which reads back as tag:yaml.org,2002:foo, another tag

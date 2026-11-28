@@ -206,6 +206,23 @@ func classifyVerdict(rec record, a consensus.Answer, ps parserStance) (string, *
 	}
 }
 
+// classifyTrip explains a round trip that does not come back the same, by a departure in the stance file. A departure
+// that differs: roundtrip matches its message against the encoder's or the decoder's error, and its value against
+// the YAML the encoder wrote.
+func classifyTrip(rec record, a consensus.Answer, ps parserStance, status string) (string, *reason) {
+	if a.RoundTrip == nil || (status != statusRTDiff && status != statusRTUnwrite && status != statusRTUnread) {
+		return status, nil
+	}
+	view := answerView{Message: a.RoundTrip.Message, Value: a.RoundTrip.YAML}
+	for _, d := range ps.RoundTripping {
+		if d.Matches(rec, view) {
+			return statusRTExplained, &reason{Key: "departure " + d.ID, Text: d.ID + ": " + d.Because, Kind: d.Kind}
+		}
+	}
+
+	return status, nil
+}
+
 // classifyValue splits a value difference by reason: a departure in the stance file, an open tag, or a defect.
 func classifyValue(rec record, a consensus.Answer, ps parserStance, status string) (string, *reason) {
 	if status != statusDiff {
@@ -286,6 +303,7 @@ func countReasons(cases []judged, sources []sourceInfo, stances []parserStance) 
 			{"verdict", statusExplained, ps.Rejecting},
 			{"verdict", statusAccExplained, ps.Accepting},
 			{"value", statusValExplained, ps.Differing},
+			{"roundtrip", statusRTExplained, ps.RoundTripping},
 		} {
 			for _, d := range group.deps {
 				add(key{group.question, idOf(i), group.status, "departure " + d.ID}, reasonCount{
@@ -299,7 +317,7 @@ func countReasons(cases []judged, sources []sourceInfo, stances []parserStance) 
 		for _, q := range []struct {
 			id  string
 			why []*reason
-		}{{"verdict", c.Why}, {"value", c.ValueWhy}} {
+		}{{"verdict", c.Why}, {"value", c.ValueWhy}, {"roundtrip", c.TripWhy}} {
 			for i, st := range c.Status[q.id] {
 				why := reasonFor(q.id, st, q.why[i])
 				if why == nil {
@@ -384,9 +402,6 @@ func (g reasonGroup) Span() int {
 func groupReasons(reasons []reasonCount, sum summary, questions []question, sources []sourceInfo) []reasonGroup {
 	var out []reasonGroup
 	for _, q := range questions {
-		if q.ID != "verdict" && q.ID != "value" {
-			continue
-		}
 		for _, i := range q.Sources {
 			for _, col := range q.Columns() {
 				g := reasonGroup{

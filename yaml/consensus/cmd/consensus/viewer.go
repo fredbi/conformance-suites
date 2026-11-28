@@ -233,6 +233,9 @@ func sourceRow(c judged, i int, in *interner) []viewerCell {
 	}
 
 	rt := viewerCell{S: status(c.Status["roundtrip"][i], c.Status["roundtrip"][i])}
+	if c.TripWhy[i] != nil && a.RoundTrip != nil {
+		rt.M = string(a.RoundTrip.Result)
+	}
 	if t := a.RoundTrip; t != nil && (t.YAML != "" || t.Message != "") {
 		d := &viewerDetails{Sum: "document " + strconv.Itoa(t.Doc)}
 		if t.Message != "" {
@@ -253,6 +256,9 @@ func sourceRow(c judged, i int, in *interner) []viewerCell {
 	}
 	if r := c.ValueWhy[i]; r != nil {
 		why = append(why, "value: "+r.Text)
+	}
+	if r := c.TripWhy[i]; r != nil {
+		why = append(why, "round trip: "+r.Text)
 	}
 
 	return []viewerCell{

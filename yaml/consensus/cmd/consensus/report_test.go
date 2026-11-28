@@ -409,3 +409,51 @@ func TestReportRejectsAHomeThatIsNotAWebURL(t *testing.T) {
 		assert.ErrorContains(t, err, "-home", home)
 	}
 }
+
+func TestClassifyTripExplainsByARoundTripDeparture(t *testing.T) {
+	h := head{Sources: []sourceInfo{{ID: "p", RoundTrip: true}}}
+	dir := t.TempDir()
+	const file = `parser: p
+at: construct
+departures:
+  - id: nan-as-text
+    differs: roundtrip
+    match: {value: '^NaN'}
+    kind: defect
+    because: the encoder writes .nan as NaN
+  - id: tag-unwritable
+    differs: roundtrip
+    match: {message: 'Failed to emit'}
+    kind: defect
+    because: the encoder cannot write the tag
+`
+	if err := os.WriteFile(filepath.Join(dir, "p.yaml"), []byte(file), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stances, err := loadStances(dir, h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ps := stances[0]
+	trip := func(result consensus.RoundTripResult, yaml, msg string) consensus.Answer {
+		return consensus.Answer{Verdict: consensus.Accept, RoundTrip: &consensus.RoundTrip{Result: result, YAML: yaml, Message: msg}}
+	}
+
+	for _, tc := range []struct {
+		name   string
+		a      consensus.Answer
+		status string
+		want   string
+	}{
+		{"what the encoder wrote", trip(consensus.Different, "NaN\n", ""), statusRTDiff, statusRTExplained},
+		{"the encoder's error", trip(consensus.Unwritable, "", "RuntimeError: Failed to emit YAML/JSON"), statusRTUnwrite, statusRTExplained},
+		{"nothing matches", trip(consensus.Different, "-7\n", ""), statusRTDiff, statusRTDiff},
+		{"the same comes back", trip(consensus.Same, "", ""), statusRTSame, statusRTSame},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got, _ := classifyTrip(record{Src: []byte("x")}, tc.a, ps, tc.status); got != tc.want {
+				t.Errorf("classifyTrip = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
