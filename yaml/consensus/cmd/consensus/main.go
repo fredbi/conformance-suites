@@ -23,8 +23,8 @@
 // starts and nobody else needs to. A parser that panics or hangs costs its own answers only. A source whose drivers
 // crash 10 times is dropped from the results, and the first line says why.
 //
-// The external sources are found as the adapters find them: REFPARSER_HOME, LIBFYAML_HOME, FY_TOOL, YAMLSTAR and
-// GOYAML_JSON, or the default locations and PATH. The consensus image sets all of them.
+// The external sources are found as the adapters find them: REFPARSER_HOME, LIBFYAML_HOME, FY_TOOL, YAMLSTAR,
+// GOYAML_JSON and HSYAML_JSON, or the default locations and PATH. The consensus image sets all of them.
 package main
 
 import (
@@ -71,7 +71,7 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `usage:
   consensus check
-  consensus run [-sources perlref,libfyaml,yamlstar,yaml.v3,go-yaml] [-events] [-timeout 10s] [-cache DIR] corpus.jsonl.gz > results.jsonl
+  consensus run [-sources perlref,libfyaml,yamlstar,yaml.v3,go-yaml,hsyaml] [-events] [-timeout 10s] [-cache DIR] corpus.jsonl.gz > results.jsonl
   consensus report [-o DIR] [-stances DIR] [-home URL] results.jsonl
 `)
 }

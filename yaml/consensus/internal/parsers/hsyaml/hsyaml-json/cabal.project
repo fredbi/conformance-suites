@@ -1,0 +1,6 @@
+-- SPDX-FileCopyrightText: Copyright 2025 go-swagger maintainers
+-- SPDX-License-Identifier: GPL-2.0-or-later
+--
+-- The Hackage index as of this date decides every dependency's version, so two builds resolve the same plan.
+packages:    .
+index-state: 2026-11-20T00:00:00Z

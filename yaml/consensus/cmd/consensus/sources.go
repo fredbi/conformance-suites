@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/consensus"
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/goopenapi"
+	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/hsyaml"
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/libfyaml"
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/perlref"
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/yamlstar"
@@ -66,6 +67,10 @@ func allSources() []source {
 			id: "go-yaml", what: "github.com/go-openapi/go-yaml (Go)", values: true, roundTrip: true,
 			available: goopenapi.Available, version: goopenapi.Version, answer: goopenapiAnswer,
 		},
+		{
+			id: "hsyaml", what: "HsYAML (Haskell), read with the library's defaults", events: true, values: true,
+			available: hsyaml.Available, version: hsyaml.Version, answer: hsyamlAnswer,
+		},
 	}
 }
 
@@ -108,6 +113,9 @@ var libfyamlLoader = sync.OnceValue(func() *libfyaml.Loader { return libfyaml.Ne
 
 // goopenapiReader is the drive process's one goyaml-json process, started on the first document.
 var goopenapiReader = sync.OnceValue(func() *goopenapi.Reader { return goopenapi.New(goopenapi.Command()) })
+
+// hsyamlReader is the drive process's one hsyaml-json process, started on the first document.
+var hsyamlReader = sync.OnceValue(func() *hsyaml.Reader { return hsyaml.New(hsyaml.Command()) })
 
 // perlrefParser is the drive process's one Perl process, started on the first document.
 var perlrefParser = sync.OnceValue(func() *perlref.Parser { return perlref.New(perlref.Home()) })
@@ -359,4 +367,27 @@ func yamlv3Stage(msg string) consensus.Stage {
 	}
 
 	return consensus.Parser
+}
+
+func hsyamlAnswer(ctx context.Context, src []byte) consensus.Answer {
+	if !hsyaml.Available() {
+		return failed(hsyaml.ErrNotInstalled)
+	}
+	got, err := hsyamlReader().Read(ctx, src)
+	if err != nil {
+		return failed(err)
+	}
+
+	a := consensus.Answer{
+		Verdict:   consensus.Verdict(got.Verdict),
+		RefusedBy: consensus.Stage(got.RefusedBy),
+		Docs:      got.Docs,
+		Message:   got.Message,
+		Events:    got.Events,
+	}
+	if a.Verdict == consensus.Accept {
+		a.JSON = canonical(got.JSON)
+	}
+
+	return a
 }

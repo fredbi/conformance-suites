@@ -63,6 +63,23 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+github.com/haskell-hvr/HsYAML -- hsyaml-json, in the consensus image
+------------------------------------------------------------
+
+The consensus image (yaml/consensus/docker/Dockerfile), published on ghcr.io, carries hsyaml-json,
+a program built from yaml/consensus/internal/parsers/hsyaml/hsyaml-json. It links HsYAML 0.2.1.6,
+Copyright (C) Oren Ben-Kiki 2007, (C) Herbert Valerio Riedel 2015-2018, licensed under the GNU
+General Public License, version 2 or (at your option) any later version. hsyaml-json is licensed
+under the same terms: see yaml/consensus/internal/parsers/hsyaml/hsyaml-json/LICENSE.
+
+The source of HsYAML 0.2.1.6 is at https://hackage.haskell.org/package/HsYAML-0.2.1.6
+(also https://github.com/haskell-hvr/HsYAML, tag v0.2.1.6); the source of hsyaml-json is in this
+repository. hsyaml-json also links the Haskell libraries base, bytestring, containers, deepseq,
+mtl, parsec, text, transformers and base64-bytestring, under BSD-style licenses.
+
+No other code of this project links HsYAML: the consensus runner exchanges data with hsyaml-json
+over a pipe, and is covered by the root LICENSE.
+
 github.com/nst/JSONTestSuite -- internal/jsontestsuite/testdata/
 ------------------------------------------------------------
 

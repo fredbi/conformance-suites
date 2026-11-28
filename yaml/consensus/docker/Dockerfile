@@ -28,9 +28,12 @@
 #   YAMLStar                   v0.1.28 (2026-10-28), linux-x64 release
 #   go.yaml.in/yaml/v3         v3.0.6, compiled into the runner
 #   go-openapi/go-yaml         v0.0.0-20261126182158-1aed24577d00 (master, 2026-11-26), unless a goyaml context is given
+#   GHC                        9.14.1, image haskell:9.14.1-slim-bookworm, Hackage index state 2026-11-20
+#   HsYAML                     0.2.1.6 (2026-08-13), GPL-2.0-or-later, built into hsyaml-json
 
 ARG DEBIAN=debian:trixie-20261123-slim
 ARG GOLANG=golang:1.27.4-trixie
+ARG HASKELL=haskell:9.14.1-slim-bookworm
 
 # The go-yaml checkout to score. Empty unless the build is given --build-context goyaml=<dir>.
 FROM scratch AS goyaml
@@ -54,6 +57,19 @@ RUN cd yaml/consensus/internal/parsers/goopenapi/goyaml-json \
       GOWORK=off go list -m -f 'go-openapi/go-yaml: {{.Version}}' github.com/go-openapi/go-yaml > /out/goyaml-json.version; \
     fi \
  && GOWORK=off GOFLAGS=-mod=mod CGO_ENABLED=0 go build -trimpath -o /out/goyaml-json .
+
+# ---------------------------------------------------------------------------------------------------------------------
+# hsyaml-json, the HsYAML driver. It links HsYAML, so it is GPL-2.0-or-later, as its LICENSE says; HsYAML's source is
+# the pinned Hackage release, https://hackage.haskell.org/package/HsYAML-0.2.1.6. cabal.project pins the index.
+FROM ${HASKELL} AS hsyaml
+
+WORKDIR /src/hsyaml-json
+COPY yaml/consensus/internal/parsers/hsyaml/hsyaml-json/ .
+RUN cabal update -v0 \
+ && cabal build -v1 exe:hsyaml-json \
+ && mkdir -p /out \
+ && cp "$(cabal list-bin hsyaml-json)" /out/hsyaml-json \
+ && echo "HsYAML $(sed -n 's/.*HsYAML *== *\([0-9.]*\).*/\1/p' hsyaml-json.cabal)" > /out/hsyaml-json.version
 
 # ---------------------------------------------------------------------------------------------------------------------
 FROM ${DEBIAN} AS libfyaml
@@ -86,7 +102,7 @@ ARG YAMLSTAR_VERSION=0.1.28
 ARG YAMLSTAR_SHA256=97562b66084df62d0339dbc34500212077fa25601c349fd61261d9c482859404
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl perl python3 python3-pip xz-utils \
+ && apt-get install -y --no-install-recommends ca-certificates curl libgmp10 perl python3 python3-pip xz-utils \
  && rm -rf /var/lib/apt/lists/*
 
 # The scripts the host uses, so the image and a host install the same thing.
@@ -98,7 +114,8 @@ ENV HOME=/tmp \
     LIBFYAML_HOME=/opt/libfyaml-python \
     FY_TOOL=/usr/local/bin/fy-tool \
     YAMLSTAR=/usr/local/bin/yaml \
-    GOYAML_JSON=/usr/local/bin/goyaml-json
+    GOYAML_JSON=/usr/local/bin/goyaml-json \
+    HSYAML_JSON=/usr/local/bin/hsyaml-json
 
 RUN REFPARSER_MAIN=${REFPARSER_MAIN} REFPARSER_EXT=${REFPARSER_EXT} /opt/install/install-reference-parser.sh
 
@@ -112,6 +129,7 @@ RUN curl -fsSL -o /tmp/yamlstar.tar.xz "https://github.com/yaml/yamlstar/release
 
 COPY --from=libfyaml /opt/libfyaml/bin/fy-tool /usr/local/bin/fy-tool
 COPY --from=build /out/consensus /out/goyaml-json /out/goyaml-json.version /usr/local/bin/
+COPY --from=hsyaml /out/hsyaml-json /out/hsyaml-json.version /usr/local/bin/
 
 WORKDIR /work
 ENTRYPOINT ["consensus"]

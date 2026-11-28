@@ -135,6 +135,7 @@ type answerView struct{ Message, Value string }
 var atOf = map[string]stance.Stage{
 	"perlref": stance.Parse, "libfyaml": stance.Parse,
 	"yamlstar": stance.Construct, "yaml.v3": stance.Construct, "go-yaml": stance.Construct,
+	"hsyaml": stance.Construct,
 }
 
 // loadStances reads the stance file of each source from dir, or from the embedded files when dir is empty, and
