@@ -38,3 +38,40 @@ jobs:
       tag-message-title: ${{ inputs.tag-message-title }}
       tag-message-body: ${{ inputs.tag-message-body }}
     secrets: inherit
+
+  # The shared workflow waits for the release PR to merge, pushes the tags and creates the release in this run,
+  # but exposes no output naming the tag. The release it created is the latest one.
+  tag:
+    name: Read the new release's tag
+    needs: bump-release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Read the latest release's tag
+        id: tag
+        run: |
+          tag=$(gh release view --repo "${GITHUB_REPOSITORY}" --json tagName --jq .tagName)
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+
+  assets:
+    name: Release assets
+    needs: tag
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-assets.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+
+  consensus:
+    name: Consensus report
+    needs: tag
+    permissions:
+      contents: write
+      packages: write
+      actions: write
+    uses: ./.github/workflows/consensus.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
