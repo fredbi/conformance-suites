@@ -345,6 +345,8 @@ func TestWriteReportRendersEveryPage(t *testing.T) {
 		assert.NoError(t, err, page)
 		assert.Contains(t, string(got), `<a href="https://example.com/docs/">Documentation</a>`, page)
 	}
+	_, err = os.Stat(filepath.Join(out, "style.css"))
+	assert.NoError(t, err, "style.css")
 }
 
 func withTrip(a consensus.Answer, result consensus.RoundTripResult) consensus.Answer {

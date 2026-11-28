@@ -23,7 +23,7 @@ import (
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/consensus"
 )
 
-//go:embed templates/*.html
+//go:embed templates/*.html templates/*.css
 var templates embed.FS
 
 // The statuses a source gets on each question.
@@ -775,6 +775,21 @@ func writeReport(results string, opts reportOptions, warn io.Writer) error {
 			page = "reason.html"
 		}
 		if err := writePage(tmpl, page, filepath.Join(dir, name), v); err != nil {
+			return err
+		}
+	}
+
+	return writeStatic(dir, "style.css")
+}
+
+// writeStatic copies the named files from the templates into dir, unchanged: the files every page links to.
+func writeStatic(dir string, names ...string) error {
+	for _, name := range names {
+		b, err := templates.ReadFile("templates/" + name)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), b, 0o644); err != nil { //nolint:gosec // a report is for reading
 			return err
 		}
 	}
