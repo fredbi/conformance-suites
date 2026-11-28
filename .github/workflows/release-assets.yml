@@ -1,0 +1,119 @@
+name: Release assets
+
+# Attaches the corpora and the official suites to a release, with a SHA256SUMS list:
+#
+#   yaml-compact.jsonl.gz, yaml-extended.jsonl.gz, json-compact.jsonl.gz, json-extended.jsonl.gz,
+#   yaml-test-suite.tar.gz, json-test-suite.tar.gz.
+#
+# The names carry no version, so releases/latest/download/<name> always links the latest release's copy.
+# Every corpus build is seeded and consults no parser or clock: a reader who runs
+# "go run ./yaml/yamlgen/cmd/corpus" at the same tag writes the same bytes.
+#
+# tag-release.yml calls it once the release exists. Run it by hand to fill an existing release.
+# A release cut by bump-release.yml starts no other workflow, so a daily schedule also checks the latest release
+# and runs when it has no SHA256SUMS yet.
+
+permissions:
+  contents: read
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: the release to attach the assets to
+        type: string
+        required: true
+
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: the release to attach the assets to, such as v0.0.5
+        type: string
+        required: true
+
+  schedule:
+    - cron: '47 4 * * *'
+
+concurrency:
+  group: release-assets
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pick:
+    name: Pick the release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.pick.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Pick the release
+        id: pick
+        # A given tag always runs. On schedule, the latest release runs only when it lacks SHA256SUMS
+        # and its tree has the corpus command, which releases before v0.0.5 do not.
+        run: |
+          if [ -n "${INPUT_TAG}" ]; then
+            echo "tag=${INPUT_TAG}" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          tag=$(gh release view --repo "${GITHUB_REPOSITORY}" --json tagName --jq .tagName)
+          if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" --json assets \
+              --jq '.assets[].name' | grep -qx SHA256SUMS; then
+            echo "::notice::${tag} already carries SHA256SUMS"
+          elif ! gh api "repos/${GITHUB_REPOSITORY}/contents/yaml/yamlgen/cmd/corpus?ref=${tag}" > /dev/null 2>&1; then
+            echo "::notice::${tag} has no corpus command"
+          else
+            echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          fi
+
+  assets:
+    name: Build and attach the assets
+    needs: pick
+    if: ${{ needs.pick.outputs.tag != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # gh release upload
+    env:
+      TAG: ${{ needs.pick.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.pick.outputs.tag }}
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache-dependency-path: '**/go.sum'
+
+      - name: Build the corpora
+        run: |
+          mkdir -p dist
+          go build -o corpus ./yaml/yamlgen/cmd/corpus
+          for lang in yaml json; do
+            for tier in compact extended; do
+              ./corpus -lang "${lang}" -tier "${tier}" -o "dist/${lang}-${tier}.jsonl.gz"
+            done
+          done
+
+      - name: Pack the official suites
+        # Sorted names, a fixed time and owner, and gzip -n make the tarballs the same bytes at the same tag.
+        run: |
+          pack() {
+            tar --sort=name --mtime='2000-01-01 00:00Z' --owner=0 --group=0 --numeric-owner \
+              -C "$2" --transform "s,^\.,$1," -cf - . | gzip -n -9 > "dist/$1.tar.gz"
+          }
+          pack yaml-test-suite internal/yamltestsuite/testdata
+          pack json-test-suite internal/jsontestsuite/testdata
+
+      - name: Write SHA256SUMS
+        run: cd dist && sha256sum -- *.gz > SHA256SUMS && cat SHA256SUMS
+
+      - name: Attach the assets to the release
+        run: gh release upload "${TAG}" dist/*.gz dist/SHA256SUMS --clobber

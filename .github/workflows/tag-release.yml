@@ -29,3 +29,12 @@ jobs:
     uses: ./.github/workflows/consensus.yml
     with:
       tag: ${{ github.ref_name }}
+
+  assets:
+    name: Release assets
+    needs: gh-release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-assets.yml
+    with:
+      tag: ${{ github.ref_name }}
