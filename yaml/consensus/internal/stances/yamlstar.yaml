@@ -40,6 +40,9 @@ departures:
       the reference parser rejects a quoted key with node properties in a flow mapping when its value follows the ':' with no
       space: "{!!str "" :x}", "{! 'p':x}" and "{? !!str " ":9}" are rejected, where c-flow-json-node takes
       the properties and c-ns-flow-map-adjacent-value the value; "{"" :x}" and "{!!str "": x}" are accepted
+  # The reference parser shares perlref's block-scalar-content-outdented defect: "- - >-\nx\n" is accepted. No
+  # departure here, since the corpus's one such document has a tag the loader rejects first; one would match with
+  # check: outdented-block-scalar.
   - id: lone-cr-in-block-scalar
     accepts: invalid
     match:

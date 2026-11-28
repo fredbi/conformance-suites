@@ -55,8 +55,8 @@ positions on the corpus's tags, and the departures that explain where it differs
 leniency or a known defect. A departure explains a valid document the parser rejects (`rejects: valid`), an invalid
 one it accepts (`accepts: invalid`), a value other than the corpus states (`differs: value`), or a value that does
 not come back the same through the parser's encoder (`differs: roundtrip`). It matches on the case's tags or source,
-and on the parser's message or value; for a round trip, on the encoder's or decoder's error and on the YAML written.
-The report counts a difference as explained when a departure matches it. See
+or a named check of the source in `checks.go`, and on the parser's message or value; for a round trip, on the
+encoder's or decoder's error and on the YAML written. The report counts a difference as explained when a departure matches it. See
 [Tags and stances](../../../concepts/tags-and-stances/).
 
 A stance file states facts about one parser's version. Update it with the pin that changes them.

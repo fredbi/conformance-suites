@@ -79,6 +79,14 @@ departures:
       compact mapping whose key is a lone '?', so "? a\n:?" is accepted. The '-' of a block sequence entry has a
       lookahead against this, and the ':' has none; the corpus reads the document as invalid, as libfyaml,
       yaml.v3 and go-yaml do
+  - id: block-scalar-content-outdented
+    accepts: invalid
+    match: {check: outdented-block-scalar}
+    kind: defect
+    because: >-
+      auto_detect sets a block scalar's indentation to m = (spaces of the first content line) - n, turns m = 0 into
+      1 and returns a negative m unchanged, where 8.1.1.1 needs m >= 1. With m <= -2 the scalar takes an outdented
+      line as content: "- - >-\nx\n" is accepted as [["x"]], and "a:\n  - >-\nx" too
   - id: bom-before-content
     rejects: valid
     match:

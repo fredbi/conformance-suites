@@ -73,6 +73,8 @@ type matchFile struct {
 	Message  string   `yaml:"message"`
 	Value    string   `yaml:"value"`
 	Src      string   `yaml:"src"`
+	// Check names a test of the source in checks, for a shape a pattern cannot express.
+	Check string `yaml:"check"`
 }
 
 // Departure kinds.
@@ -105,6 +107,7 @@ type departure struct {
 	tags, features    []string
 	message, src      *regexp.Regexp
 	value             *regexp.Regexp
+	check             func(src []byte) bool
 }
 
 // Matches says whether the departure explains a source's answer on a case.
@@ -126,6 +129,9 @@ func (d *departure) Matches(c record, a answerView) bool {
 		return false
 	}
 	if d.src != nil && !d.src.Match(c.Src) {
+		return false
+	}
+	if d.check != nil && !d.check(c.Src) {
 		return false
 	}
 
@@ -250,7 +256,13 @@ func compileDeparture(d departureFile) (*departure, error) {
 		}
 		*field.into = re
 	}
-	if len(dep.tags)+len(dep.features) == 0 && dep.message == nil && dep.src == nil && dep.value == nil {
+	if d.Match.Check != "" {
+		dep.check = checks[d.Match.Check]
+		if dep.check == nil {
+			return nil, fmt.Errorf("check %q is not known", d.Match.Check)
+		}
+	}
+	if len(dep.tags)+len(dep.features) == 0 && dep.message == nil && dep.src == nil && dep.value == nil && dep.check == nil {
 		return nil, errors.New("the match is empty")
 	}
 
