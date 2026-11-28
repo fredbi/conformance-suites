@@ -89,7 +89,9 @@ type column struct {
 // corpusStats counts the corpus's documents by what the corpus states about them.
 type corpusStats struct {
 	Documents, Valid, Invalid, WithValue, Tagged int
-	Bytes                                        int64
+	// Curated counts the cases written by hand, which the curated page lists.
+	Curated int
+	Bytes   int64
 	// Seconds adds up, per source, the time each answer took. A cached answer keeps the time of the run that asked
 	// it, so the total covers the whole corpus however much of it the cache answered.
 	Seconds []float64
@@ -110,6 +112,9 @@ func countCorpus(cases []record) corpusStats {
 		}
 		if len(c.Tags) > 0 {
 			st.Tagged++
+		}
+		if c.curated() {
+			st.Curated++
 		}
 		for i, a := range c.Answers {
 			for len(st.Seconds) <= i {
@@ -826,6 +831,11 @@ func buildPages(h head, base view, judgedCases, notable []judged) (map[string]vi
 	}
 
 	cases := notable
+	if curated := curatedPage(base, judgedCases); len(curated.Cases) > 0 {
+		pages["curated.html"] = curated
+		// Every curated case gets a page in the viewer, notable or not.
+		cases = append(cases, curated.Cases...)
+	}
 	for name, v := range tripPages(base, judgedCases) {
 		pages[name] = v
 		cases = append(cases, v.Cases...)
@@ -887,6 +897,23 @@ func addGridPages(pages map[string]view, h head, base view, judgedCases, notable
 			}
 		}
 	}
+}
+
+// curatedPage lists every curated case, with each parser's answer, whether or not the parsers agree.
+func curatedPage(base view, judgedCases []judged) view {
+	v := base
+	v.Title = "Curated cases"
+	v.Lead = "The cases written by hand, outside the generators: documents a parser's tests or a fuzzer found. " +
+		"Each one carries its derivation and where it came from, which its case page shows. " +
+		"The corpus takes their verdict from the grammar, as for every other case."
+	for _, c := range judgedCases {
+		if c.curated() {
+			v.Cases = append(v.Cases, c)
+		}
+	}
+	v.Cases, v.Truncated = capped(v.Cases, mostPerList)
+
+	return v
 }
 
 // sourcePage is one parser's page: its unexplained differences, then its open questions, round-trip differences

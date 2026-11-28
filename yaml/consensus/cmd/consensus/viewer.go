@@ -199,6 +199,13 @@ func caseEntry(c judged, h head, questions []question, in *interner) viewerCase 
 		under = c.Meaning.Under
 	}
 	e.Facts = append(e.Facts, viewerFact{K: "meaning (" + under + ")", V: meaningOf(c), Code: true})
+	// A curated case's derivation and provenance are its own: shared, the lines would only grow meta.js.
+	if c.From != "" {
+		e.Facts = append(e.Facts, viewerFact{K: "curated from", Href: "curated.html", V: c.From})
+	}
+	if c.Because != "" {
+		e.Facts = append(e.Facts, viewerFact{K: "derivation", V: c.Because})
+	}
 
 	for _, q := range questions {
 		g := viewerGroup{Q: q.ID, Split: c.Split[q.ID]}

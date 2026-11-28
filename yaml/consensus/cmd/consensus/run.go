@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -109,17 +110,26 @@ type dropped struct {
 
 // record is one case of the corpus and every source's answer for it.
 type record struct {
-	Name       string             `json:"name"`
-	SHA        string             `json:"sha"`
-	Src        []byte             `json:"src"`
-	WellFormed bool               `json:"wellFormed"`
-	Opaque     bool               `json:"opaque,omitempty"`
-	Tags       []string           `json:"tags,omitempty"`
-	Features   []string           `json:"features,omitempty"`
-	VerdictAt  string             `json:"verdictAt,omitempty"`
-	Meaning    *suite.Meaning     `json:"meaning,omitempty"`
-	Answers    []consensus.Answer `json:"answers"`
+	Name       string         `json:"name"`
+	SHA        string         `json:"sha"`
+	Src        []byte         `json:"src"`
+	WellFormed bool           `json:"wellFormed"`
+	Opaque     bool           `json:"opaque,omitempty"`
+	Tags       []string       `json:"tags,omitempty"`
+	Features   []string       `json:"features,omitempty"`
+	VerdictAt  string         `json:"verdictAt,omitempty"`
+	Meaning    *suite.Meaning `json:"meaning,omitempty"`
+	// Because and From are a curated case's derivation and provenance, empty on every other case.
+	Because string             `json:"because,omitempty"`
+	From    string             `json:"from,omitempty"`
+	Answers []consensus.Answer `json:"answers"`
 }
+
+// curatedPrefix opens the name of every curated case, which the corpus builds write by hand.
+const curatedPrefix = "curated/"
+
+// curated reports whether a record is a curated case.
+func (r record) curated() bool { return strings.HasPrefix(r.Name, curatedPrefix) }
 
 type runOptions struct {
 	sources []source
@@ -174,6 +184,7 @@ func runCorpus(path string, opts runOptions, w io.Writer, progress io.Writer) er
 		records[i] = record{
 			Name: c.Name, SHA: hex.EncodeToString(sum[:]), Src: c.Src, WellFormed: c.WellFormed, Opaque: c.Opaque,
 			Tags: c.Tags, Features: c.Features, VerdictAt: c.VerdictAt, Meaning: c.Meaning,
+			Because: c.Because, From: c.Origin.From,
 			Answers: make([]consensus.Answer, len(opts.sources)),
 		}
 	}

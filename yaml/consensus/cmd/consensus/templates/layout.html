@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{{.Root}}style.css">
 </head>
 <body>
-<nav>{{with .Home}}<a href="{{.}}">Documentation</a>{{end}}<a href="{{.Root}}index.html">Summary</a><a href="{{.Root}}tags.html">By tag</a><a href="{{.Root}}features.html">By feature</a>{{range .Head.Sources}}<a href="{{$.Root}}source/{{.ID}}.html">{{.ID}}</a>{{end}}</nav>
+<nav>{{with .Home}}<a href="{{.}}">Documentation</a>{{end}}<a href="{{.Root}}index.html">Summary</a><a href="{{.Root}}tags.html">By tag</a><a href="{{.Root}}features.html">By feature</a>{{if .Stats.Curated}}<a href="{{.Root}}curated.html">Curated</a>{{end}}{{range .Head.Sources}}<a href="{{$.Root}}source/{{.ID}}.html">{{.ID}}</a>{{end}}</nav>
 {{end}}
 
 {{define "bottom"}}

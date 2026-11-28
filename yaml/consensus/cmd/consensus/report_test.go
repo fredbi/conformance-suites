@@ -470,3 +470,65 @@ func TestSummarizeCountsTheDocumentsEachRoundTripCovers(t *testing.T) {
 			got[statusTripDocs], got[statusTripAccepted], got[statusRefused])
 	}
 }
+
+func TestWriteReportListsTheCuratedCases(t *testing.T) {
+	accept := consensus.Answer{Verdict: consensus.Accept, Docs: 1, JSON: []string{`{"a":1}`}}
+	refuse := consensus.Answer{Verdict: consensus.Refuse, RefusedBy: consensus.Parser}
+	generated := record{Name: "generated/0001", Src: []byte("a: 1\n"), WellFormed: true, Answers: []consensus.Answer{accept}}
+	// Every parser agrees on the curated case, so only the curated page puts it in the viewer.
+	curated := record{
+		Name: "curated/a tab in a flow continuation line", Src: []byte("key: [a,\n\t b]\n"),
+		Because: "s-indent is spaces only", From: "go-yaml defect 223", Answers: []consensus.Answer{refuse},
+	}
+
+	for _, tc := range []struct {
+		name    string
+		records []record
+		want    bool
+	}{
+		{"with a curated case", []record{generated, curated}, true},
+		{"with none", []record{generated}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			results := filepath.Join(dir, "results.jsonl")
+			h := head{Corpus: corpusInfo{Tier: "test", Cases: len(tc.records)}, Sources: []sourceInfo{{ID: "a"}}}
+			f, err := os.Create(results)
+			assert.NoError(t, err)
+			enc := json.NewEncoder(f)
+			assert.NoError(t, enc.Encode(h))
+			for _, r := range tc.records {
+				assert.NoError(t, enc.Encode(r))
+			}
+			assert.NoError(t, f.Close())
+
+			out := filepath.Join(dir, "report")
+			assert.NoError(t, writeReport(results, reportOptions{dir: out}, io.Discard))
+
+			index, err := os.ReadFile(filepath.Join(out, "index.html"))
+			assert.NoError(t, err)
+			assert.Equal(t, tc.want, strings.Contains(string(index), `<a href="curated.html">Curated</a>`))
+
+			page, err := os.ReadFile(filepath.Join(out, "curated.html"))
+			if !tc.want {
+				assert.ErrorIs(t, err, os.ErrNotExist)
+
+				return
+			}
+			assert.NoError(t, err)
+			assert.Contains(t, string(page), "curated/a tab in a flow continuation line")
+			assert.NotContains(t, string(page), "generated/0001")
+
+			shards, err := filepath.Glob(filepath.Join(out, "cases", "[0-9a-f][0-9a-f].js"))
+			assert.NoError(t, err)
+			var all strings.Builder
+			for _, shard := range shards {
+				b, err := os.ReadFile(shard)
+				assert.NoError(t, err)
+				all.Write(b)
+			}
+			assert.Contains(t, all.String(), `"k":"curated from","href":"curated.html","v":"go-yaml defect 223"`)
+			assert.Contains(t, all.String(), `"k":"derivation","v":"s-indent is spaces only"`)
+		})
+	}
+}

@@ -70,3 +70,6 @@ file or its transcription is, and you fix that one. The corpus never carries a v
 
 A curated case has `origin.mutation` set to `curated`, `origin.from` set to the entry's `from`, and a `because`
 field. The build adds the curated cases after the enumerated shapes and never drops one when it minimizes.
+
+The consensus report lists every curated case on its Curated page, with each parser's answer, and the case page
+shows the case's derivation and where it came from.

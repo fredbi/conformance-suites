@@ -14,7 +14,8 @@ Hover over a column heading to see what it counts.
 <tr><td class="name">documents</td><td class="name">{{.Stats.Documents}}: {{.Stats.Valid}} valid, {{.Stats.Invalid}} invalid</td></tr>
 <tr><td class="name">with a stated value</td><td class="name">{{.Stats.WithValue}}</td></tr>
 <tr><td class="name">carrying a tag</td><td class="name">{{.Stats.Tagged}}, under {{len .Head.Corpus.Vocabulary}} tags</td></tr>
-<tr><td class="name">size</td><td class="name">{{size .Stats.Bytes}}</td></tr>
+{{if .Stats.Curated}}<tr><td class="name">curated</td><td class="name"><a href="curated.html">{{.Stats.Curated}}</a>, written by hand</td></tr>
+{{end}}<tr><td class="name">size</td><td class="name">{{size .Stats.Bytes}}</td></tr>
 <tr><td class="name">grammar</td><td class="name">{{.Head.Corpus.Grammar}}</td></tr>
 <tr><td class="name">corpus generator</td><td class="name">{{.Head.Corpus.Generator}}</td></tr>
 <tr><td class="name">conformance-suites commit</td><td class="name">{{with .Head.Corpus.Ref}}{{.}}{{else}}<span class="muted">not recorded: pass <code>-corpus-ref</code> to <code>consensus run</code></span>{{end}}</td></tr>
