@@ -36,7 +36,7 @@ func TestTheDriverReadsWithTheLibrarysDefaults(t *testing.T) {
 		{src: "a: 1\na: 2\n", verdict: "refuse", stage: "composer", message: "Duplicate key"},
 		{src: "&a [*a]\n", verdict: "refuse", stage: "composer", message: "cycle detected"},
 		{src: "!!int foo\n", verdict: "refuse", stage: "loader"},
-		{src: "\xe1ue\n", verdict: "error", message: "UTF-8"},
+		{src: "\xe1ue\n", verdict: "refuse", stage: "parser", message: "exception: UTF-8"},
 	} {
 		got, err := r.Read(context.Background(), []byte(tc.src))
 		if err != nil {

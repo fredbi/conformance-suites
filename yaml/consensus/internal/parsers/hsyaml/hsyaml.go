@@ -76,8 +76,9 @@ func New(command string) *Reader {
 
 // Read returns hsyaml-json's answer for src.
 //
-// An exception HsYAML throws, as it does on invalid UTF-8, comes back as an answer with verdict "error". When ctx ends
-// first, or the process dies, Read returns an error and the next call starts a new process.
+// An exception HsYAML throws, as it does on invalid UTF-8, comes back as a refusal by the parser whose message starts
+// "exception: ". When ctx ends first, or the process dies, Read returns an error and the next call starts a new
+// process.
 func (r *Reader) Read(ctx context.Context, src []byte) (Answer, error) {
 	var a Answer
 	if err := r.child.Ask(ctx, struct {

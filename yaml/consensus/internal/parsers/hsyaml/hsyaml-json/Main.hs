@@ -19,7 +19,9 @@
 -- an integer in decimal, a float in its shortest form with a ".0" when that has no point or exponent, a string as
 -- it is. A document whose value JSON cannot write (a collection used as a key, an infinity, a NaN) is written as "".
 --
--- An exception while answering one document becomes an answer with verdict "error", and the loop goes on.
+-- HsYAML throws an exception, instead of returning an error, on input that is not UTF-8 and on an escape past
+-- U+10FFFF. The library refuses the document either way, so an exception while answering one document becomes a
+-- refusal by the parser whose message starts "exception: ", and the loop goes on.
 module Main (main) where
 
 import           Control.Exception      (SomeException, evaluate, try)
@@ -60,12 +62,13 @@ main = do
           hFlush stdout
           loop
 
--- | answerSafely is 'answer' for one request line, with an exception turned into an "error" answer.
+-- | answerSafely is 'answer' for one request line, with an exception turned into a refusal by the parser.
 answerSafely :: BS.ByteString -> IO String
 answerSafely line = do
   r <- try (evaluate (forced (either errorAnswer answer (request line))))
   pure $ case r of
-    Left e  -> errorAnswer ("exception: " ++ firstLine (show (e :: SomeException)))
+    Left e  -> object [("verdict", str "refuse"), ("refusedBy", str "parser"),
+                       ("message", str ("exception: " ++ firstLine (show (e :: SomeException))))]
     Right s -> s
   where
     forced s = length s `seq` s
@@ -142,7 +145,7 @@ scalarJSON = \case
   SInt i       -> Just (show i)
   SFloat d
     | isNaN d || isInfinite d -> Nothing
-    | otherwise               -> Just (show d)
+    | otherwise               -> Just (floatJSON d)
   SStr t       -> Just (str (T.unpack t))
   SUnknown _ t -> Just (str (T.unpack t))
 
@@ -169,13 +172,37 @@ floatKey d
   | otherwise    = let out = (if d < 0 then "-" else "") ++ shortestG (abs d)
                    in if any (`elem` ".eE") out then out else out ++ ".0"
 
+-- | floatJSON writes a finite float as a JSON number, 0.d1d2...dnE, with the digits of 'closestDigits'.
+floatJSON :: Double -> String
+floatJSON d
+  | d == 0    = "0"
+  | otherwise = (if d < 0 then "-" else "") ++ "0." ++ concatMap show ds ++ "e" ++ show dp
+  where
+    (ds, dp) = closestDigits (abs d)
+
+-- | closestDigits returns the shortest digits that read back as x, and the decimal exponent, as floatToDigits does,
+-- with the last digit chosen closest to x's exact value, as Go's strconv does. floatToDigits returns some shortest
+-- digits, and for 159612.36157226562 it returns ...563, which reads back as the same Double but is not the closest.
+closestDigits :: Double -> ([Int], Int)
+closestDigits x = (toDigits best, dp + max 0 (length (show best) - n))
+  where
+    (ds, dp) = floatToDigits 10 x
+    n = length ds
+    scale = 10 ^^ (dp - n) :: Rational
+    m0 = foldl (\acc dg -> acc * 10 + toInteger dg) 0 ds :: Integer
+    exact = toRational x
+    fits m = m > 0 && (fromRational (fromInteger m * scale) :: Double) == x
+    best = snd (minimum [(abs (fromInteger m * scale - exact), m) | m <- [m0 - 1, m0, m0 + 1], fits m])
+    -- One digit fewer is padded with a leading zero; one more, after a carry, raises the exponent above.
+    toDigits m = let s = show m in map (\c -> fromEnum c - fromEnum '0') (replicate (n - length s) '0' ++ s)
+
 -- | shortestG is Go's 'g' format with the shortest digits: %e when the exponent is below -4 or at least 6, else %f.
 shortestG :: Double -> String
 shortestG x
   | ex < -4 || ex >= 6 = eForm
   | otherwise          = fForm
   where
-    (ds, dp) = floatToDigits 10 x
+    (ds, dp) = closestDigits x
     digits = concatMap show ds
     nd = length ds
     ex = dp - 1
