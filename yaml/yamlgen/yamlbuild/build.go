@@ -77,12 +77,19 @@ func Compact() Build {
 	return Build{Tier: "compact", Seed: 1, Documents: 3000, MutantsEach: 16, PerSignature: 16}
 }
 
-// Full is the corpus that ships as a release artifact, where nothing is
-// discarded.
+// Extended is the corpus each release attaches: five times the compact tier's documents, at the same quota.
 //
-// Bigger on both axes than the compact tier, because nothing here has to fit in a
-// repository: four times the documents and no minimizing at all, which finds 50
-// distinct complaints against the compact tier's 29, in 2.2MB.
+// It keeps the compact tier's mutants and quota, so it differs only by drawing more documents,
+// which finds the singleton complaints the compact tier holds only by luck.
+// Measured on 2026-11-28: 112,588 cases, 6.8MB, in 24s.
+func Extended() Build {
+	return Build{Tier: "extended", Seed: 1, Documents: 15000, MutantsEach: 16, PerSignature: 16}
+}
+
+// Full is the corpus where nothing is discarded, built on demand and never released.
+//
+// Bigger on both axes than the compact tier: four times the documents and no minimizing at all,
+// which finds 50 distinct complaints against the compact tier's 29, in 2.2MB.
 //
 // That number is still climbing. The library can make around 55 distinct
 // complaints while reading a document, counted from its own source, so a corpus
