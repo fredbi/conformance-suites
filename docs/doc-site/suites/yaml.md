@@ -143,8 +143,8 @@ gunzip -c yaml-compact.jsonl.gz | tail -n +2 | jq -c 'select(.features | index("
 
 Two modules import real parsers. The root module imports none.
 
-- `yaml/consensus` runs five implementations over the corpus: the YAML 1.2 reference parser (Perl), libfyaml,
-  YAMLStar, `go.yaml.in/yaml/v3` and `github.com/go-openapi/go-yaml`. The
+- `yaml/consensus` runs {{% siteparam "metrics.yaml_consensus_parsers" %}} implementations over the corpus: the YAML 1.2 reference parser (Perl),
+  libfyaml, YAMLStar, `go.yaml.in/yaml/v3`, `github.com/go-openapi/go-yaml` and HsYAML. The
   [consensus report](../../reference/consensus/) shows where they agree with the corpus and with each other.
 - `yaml/calibrate` holds tests only. They check the generator and the corpus against go-openapi/go-yaml: that
   every emitted document parses, that every style of one value reads the same, and that the stated meanings are

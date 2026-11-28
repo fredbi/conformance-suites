@@ -1,0 +1,158 @@
+# The stance of HsYAML, read through hsyaml-json with the library's defaults.
+parser: hsyaml
+at: construct
+because: >-
+  HsYAML 0.2.1.6 (Haskell), whose tokenizer transcribes the YAML 1.2 productions (Oren Ben-Kiki, 2007), read with
+  the library's defaults: the core schema, duplicate keys and cycles refused. It throws an exception, instead of
+  returning an error, on bytes that are not UTF-8 and on an escape past U+10FFFF; hsyaml-json reports that as a
+  refusal by the parser whose message starts "exception: "
+
+stands:
+  anchor/cyclic-meaning:
+    stand: refuses
+    because: HsYAML's decodeNode rejects an alias inside the node its anchor names, with "cycle detected"
+  tag/int-not-an-integer: refuses
+  tag/float-not-a-number: refuses
+  tag/bool-not-a-boolean: refuses
+  tag/null-not-null: refuses
+
+departures:
+  - id: indicator-counted-from-0
+    rejects: valid
+    match:
+      message: "Unexpected '|Lexical error near"
+      src: '(^\x{FEFF}?|[\r\n])[ ]*(---[ \t]+)?([&!]\S*[ \t]+)*[|>]([-+]?[1-9]|[1-9][-+]?)'
+    kind: defect
+    because: >-
+      HsYAML counts a top-level block scalar's indentation indicator from column 0: ">2" over a line of one space
+      is rejected. The root node has n = -1 ([207] l-bare-document), and [170] sets the content indentation to n+m,
+      so ">2" holds its content at 1 space. libfyaml and yaml.v3 count the same way
+  - id: block-scalar-last-line-at-eof
+    rejects: valid
+    match:
+      message: "Unexpected ' '"
+      src: '(?s)[|>][0-9+-]*[ \t]*(?:#[^\r\n]*)?(?:\r\n?|\n).*(?:\r\n?|\n)?[ \t]+[^\r\n]+\z'
+    kind: defect
+    because: >-
+      HsYAML rejects a block scalar whose last line ends the stream with no line break: ">-\n a" and "k: |\n  a" are
+      rejected, where [165] b-chomped-last takes the end of the input in place of the last break
+  - id: properties-on-lines-apart
+    rejects: valid
+    match:
+      message: 'Expected start of line|Parse failure near BeginComment token|Lexical error near'
+      src: '(?:^|[\r\n \t])(?:&[^ \t\r\n]+[ \t]*(?:#[^\r\n]*)?(?:\r\n?|\n)(?:[ \t]*(?:#[^\r\n]*)?(?:\r\n?|\n))*[ \t]*!|![^ \t\r\n]*[ \t]*(?:#[^\r\n]*)?(?:\r\n?|\n)(?:[ \t]*(?:#[^\r\n]*)?(?:\r\n?|\n))*[ \t]*&)'
+    kind: defect
+    because: >-
+      HsYAML rejects an anchor or a tag on a line of its own when the next line starts with a property of the other
+      kind: "&a\n!t k: v", "k: !\n  &a x: y" and "!t\n# c\n&a" are rejected, where the first property belongs to
+      the mapping and the second to its first key. Two anchors, or two tags, pass
+  - id: directive-name-prefix
+    rejects: valid
+    match:
+      message: 'Parse failure near Indicator token'
+      src: '(^\x{FEFF}?|[\r\n])%(?:YAML|TAG)[^ \t\r\n]'
+    kind: defect
+    because: >-
+      HsYAML takes a directive whose name starts with YAML or TAG for a %YAML or %TAG directive: "%YAML1.2" and
+      "%TAGx" are rejected, where [86] ns-reserved-directive takes any such name and 6.8 ignores it with a warning
+  - id: flow-question-mark-plain
+    rejects: valid
+    match:
+      message: "Unexpected '\\?'|Unexpected '\\{'|Lexical error near"
+      src: '[\[{,][ \t]*\?[^ \t\r\n]'
+    kind: defect
+    because: >-
+      HsYAML takes a "?" in a flow collection for the explicit key indicator even when a non-space follows it:
+      "{?a: b}" and "[?a]" are rejected, where [126] ns-plain-first lets "?" start a plain scalar before a safe
+      character, so the key is "?a"
+  - id: whitespace-only-block-scalar
+    rejects: valid
+    match:
+      message: 'leading empty lines contain more spaces than the first non-empty line'
+    kind: defect
+    because: >-
+      HsYAML rejects a block scalar whose lines hold spaces only: "|-\n   \n" is rejected, where 8.1.1.1 sets the
+      content indentation by the longest line when no line is non-empty
+  - id: compact-mapping-after-value-indicator
+    rejects: valid
+    match:
+      message: 'Lexical error near'
+      src: '(?:^|[\r\n])[ \t]*::'
+    kind: defect
+    because: >-
+      HsYAML rejects a compact mapping with an empty key right after an explicit value's ":": "? a\n:: b" is
+      rejected, where [185] s-l+block-indented allows s-indent(0) before ns-l-compact-mapping
+  - id: block-header-at-eof
+    rejects: valid
+    match:
+      message: "Unexpected '-'|Unexpected '\\+'|Lexical error near"
+      src: '[|>][0-9+-]*[ \t]*\z'
+    kind: defect
+    because: >-
+      HsYAML rejects a block scalar header that ends the stream with no line break: ">3-" and "? a\n: |1-" are
+      rejected, where [169] s-b-comment takes the end of the input for the break, and the scalar is empty
+
+# HsYAML reads the YAML 1.2 core schema and nothing more: no 1.1 types, and numbers as Haskell's Integer and Double.
+  - id: indicator-counted-from-0-value
+    differs: value
+    match:
+      src: '(^\x{FEFF}?|[\r\n])[ ]*(---[ \t]+)?([&!]\S*[ \t]+)*[|>]([-+]?[1-9]|[1-9][-+]?)'
+    kind: defect
+    because: >-
+      HsYAML counts a top-level block scalar's indentation indicator from column 0, one space deeper than n+m with
+      the root's n = -1, so the content loses a leading space: "|3-" over a line of 3 spaces gives "" for " "
+  - id: merge-not-applied
+    differs: value
+    match: {src: '<<'}
+    kind: position
+    because: >-
+      HsYAML has no merge type and keeps "<<" as a plain key, under an explicit !!merge tag or a %YAML 1.1 directive
+      alike, where the corpus merges
+  - id: ordered-map-as-sequence
+    differs: value
+    match: {tags: [representation/ordered-map]}
+    kind: position
+    because: HsYAML has no ordered map, and returns !!omap as a sequence of one-pair mappings
+  - id: float-past-double
+    differs: value
+    match: {tags: [representation/float-out-of-range]}
+    kind: position
+    because: >-
+      HsYAML reads a float into a Double: one too small comes back as 0, and one too large as an infinity, which
+      JSON cannot write, so the runner has no value for the document
+  - id: float-as-double
+    differs: value
+    match: {tags: [representation/float-inexact]}
+    kind: position
+    because: >-
+      a float with more digits than a Double holds comes back rounded: -3.100191310311579333104 comes back as
+      -3.1001913103115792
+  - id: timestamp-as-text
+    differs: value
+    match: {tags: [representation/timestamp]}
+    kind: position
+    because: >-
+      the core schema has no !!timestamp, so HsYAML keeps the text written, where the corpus states it in RFC 3339
+      form: "2100-08-14 00:00:00" for "2100-08-14T00:00:00Z"
+  - id: collection-tag-on-empty-node
+    differs: value
+    match: {src: '!!(?:map|seq)|2002:(?:map|seq)>'}
+    kind: position
+    because: >-
+      HsYAML keeps a scalar that carries a collection tag as its text: "k: !!map" gives the empty string, where the
+      corpus states null
+  - id: json-cannot-write
+    differs: value
+    match: {value: '^\n*$'}
+    kind: position
+    because: >-
+      a mapping with a collection for a key, or a float HsYAML reads as an infinity, has no JSON form, so the runner
+      has no value for the document: "? [a]\n: b"
+  - id: yaml-1-1-read-as-1-2
+    differs: value
+    match:
+      src: '(^\x{FEFF}?|[\r\n])%YAML[ \t]+1\.1'
+    kind: position
+    because: >-
+      HsYAML reads every document with the 1.2 core schema, a %YAML 1.1 document too, where the corpus reads it
+      with the 1.1 types: "062" stays 62 for the octal 50, and "n" stays a string for false

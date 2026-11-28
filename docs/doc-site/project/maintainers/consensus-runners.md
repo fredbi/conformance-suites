@@ -67,13 +67,16 @@ A stance file states facts about one parser's version. Update it with the pin th
 | `internal/consensus` | the answer type, canonical JSON, and the round-trip comparison |
 | `internal/parsers/<name>` | each parser's adapter, and the client of its batch process where it has one |
 | `internal/parsers/goopenapi/goyaml-json` | the go-yaml program, a module of its own |
+| `internal/parsers/hsyaml/hsyaml-json` | the HsYAML program, in Haskell, GPL-2.0-or-later |
 | `internal/jsonlines` | the long-lived child process behind each driver and each batch process |
 | `internal/stances` | the stance files |
 | `goyaml`, `libfyaml`, `perlref` | the few calls `yaml/calibrate` makes, re-exported |
 | `docker/Dockerfile` | the consensus image, with every parser pinned |
 
 `goyaml-json` is a module of its own so that the consensus module does not require go-openapi/go-yaml: the parser
-under test changes far more often than the parsers it is compared with.
+under test changes far more often than the parsers it is compared with. `hsyaml-json` links HsYAML, which is
+GPL-2.0-or-later, so it carries that license in its own directory; the runner talks to it over a pipe, and the
+image builds it in a GHC stage. `NOTICE` names HsYAML and its source.
 
 ### The sources
 
@@ -84,6 +87,7 @@ under test changes far more often than the parsers it is compared with.
 | `yamlstar` | YAMLStar with its reference parser plugin (Clojure, a native binary) | its `yaml` command once per document, and `yaml -D parse` again to count the documents of an answer written as a JSON array | verdict, events, values |
 | `yaml.v3` | go.yaml.in/yaml/v3 (Go) | inside the driver | verdict, values, round trip |
 | `go-yaml` | github.com/go-openapi/go-yaml (Go) | one `goyaml-json -lines` process for the whole corpus | verdict, values, round trip |
+| `hsyaml` | HsYAML (Haskell), with the library's defaults | one `hsyaml-json` process for the whole corpus | verdict, events, values |
 
 The report reads no event stream, so the drivers leave events out of the answers unless `consensus run -events`
 asks for them.
@@ -151,6 +155,8 @@ Every parser is pinned in `docker/Dockerfile`: the Debian and Go images, the ref
 release and checksum, the binding's version, and YAMLStar's release and checksum. The Dockerfile's header lists them
 with their dates. go-openapi/go-yaml is pinned in two `go.mod` files, which move together:
 `internal/parsers/goopenapi/goyaml-json/go.mod` for the image, and `yaml/calibrate/go.mod` for the calibration tests.
+HsYAML is pinned in `internal/parsers/hsyaml/hsyaml-json/hsyaml-json.cabal`, the Hackage index in its
+`cabal.project`, and the GHC image in the Dockerfile; update NOTICE with the HsYAML version.
 
 A bump changes the source's version, so the next run asks every case again. Run the image, read the report's
 unexplained differences for that source, and update its stance file in the same change.

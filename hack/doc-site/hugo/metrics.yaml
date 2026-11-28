@@ -34,6 +34,7 @@ params:
         # yamlcorpus/48), with a throwaway test; the calibration with go test -v ./yaml; the reach with
         # TestTheCorpusReachesMostOfTheGrammar.
         yaml_patches: 13            # len(yamlPatches()) in yaml/yaml.go
+        yaml_consensus_parsers: 6   # len(allSources()) in yaml/consensus/cmd/consensus/sources.go
         yaml_tags: 66               # len(header.vocabulary)
         yaml_per_signature: 16      # yamlbuild.Compact().PerSignature
         yaml_compact_cases: 28279

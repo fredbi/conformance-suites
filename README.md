@@ -105,7 +105,7 @@ We introduce our new YAML parser [`go-openapi/go-yaml`][openapi-go-yaml] to the 
 | [root](./go.mod) | `suite`, `stance`, [`json`](./json) (`jsoncorpus`), [`yaml`](./yaml) (`yamlcorpus`) | the file format, positions and outcomes, the JSON suite, the YAML oracle |
 | [`yaml/yamlgen`](./yaml/yamlgen) | `yamlgen`, `yamlbuild` | the YAML generator and corpus builder |
 | [`yaml/corpus`](./yaml/corpus) | `yamlembed` | the compact YAML corpus, embedded |
-| [`yaml/consensus`](./yaml/consensus) | `cmd/consensus`; `goyaml`, `libfyaml`, `perlref` | the command that runs five YAML implementations and writes the [consensus report][doc-consensus], and the few calls to them that `yaml/calibrate` uses |
+| [`yaml/consensus`](./yaml/consensus) | `cmd/consensus`; `goyaml`, `libfyaml`, `perlref` | the command that runs six YAML implementations and writes the [consensus report][doc-consensus], and the few calls to them that `yaml/calibrate` uses |
 | [`yaml/calibrate`](./yaml/calibrate) | tests only | checks the generator against go-openapi/go-yaml |
 
 The root module imports only the standard library. Only `yaml/consensus` and `yaml/calibrate` import a parser.
