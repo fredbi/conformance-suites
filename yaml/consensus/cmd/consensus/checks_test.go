@@ -3,7 +3,10 @@
 
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestOutdentedBlockScalar(t *testing.T) {
 	// Each true case is accepted by perlref and rejected by libfyaml; each false one is answered alike by both.
@@ -32,6 +35,32 @@ func TestOutdentedBlockScalar(t *testing.T) {
 	} {
 		if got := outdentedBlockScalar([]byte(tc.src)); got != tc.want {
 			t.Errorf("outdentedBlockScalar(%q) = %v, want %v", tc.src, got, tc.want)
+		}
+	}
+}
+
+func TestLongImplicitKey(t *testing.T) {
+	k1024, k1025 := strings.Repeat("k", 1024), strings.Repeat("k", 1025)
+
+	for _, tc := range []struct {
+		name, src string
+		want      bool
+	}{
+		{"1025 characters", k1025 + ": v\n", true},
+		{"1025 characters, then the end of the line", k1025 + ":\n  v\n", true},
+		{"1025 characters in a block sequence", "- " + k1025 + ": v\n", true},
+		{"1025 characters, indented", "a:\n  " + k1025 + ": v\n", true},
+		{"1024 characters", k1024 + ": v\n", false},
+		{"1024 runes of two bytes each", strings.Repeat("é", 1024) + ": v\n", false},
+		{"an explicit key", "? " + k1025 + "\n: v\n", false},
+		{"a long value", "a: " + k1025 + "\n", false},
+		{"a long plain scalar with no colon", k1025 + "\n", false},
+		{"a colon inside the key", k1024 + ":x" + ": v\n", true},
+		{"a quoted key", "\"" + k1025 + "\": v\n", false},
+		{"a flow mapping", "{" + k1025 + ": v}\n", false},
+	} {
+		if got := longImplicitKey([]byte(tc.src)); got != tc.want {
+			t.Errorf("%s: longImplicitKey = %v, want %v", tc.name, got, tc.want)
 		}
 	}
 }

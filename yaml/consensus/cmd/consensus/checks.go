@@ -6,11 +6,44 @@ package main
 import (
 	"bytes"
 	"strings"
+	"unicode/utf8"
 )
 
 // checks are the source checks a departure names with match.check, for a shape a pattern cannot test.
 var checks = map[string]func(src []byte) bool{
 	"outdented-block-scalar": outdentedBlockScalar,
+	"long-implicit-key":      longImplicitKey,
+}
+
+// maxImplicitKey is the bound 7.4.2 puts on an implicit key: the ":" stands at most 1024 characters past its start.
+const maxImplicitKey = 1024
+
+// longImplicitKey reports whether a line of src holds a block mapping entry whose implicit key runs more than
+// maxImplicitKey characters before its ":": "k" written 1025 times, then ": v".
+//
+// The key starts after the indentation and any "-" indicators. The ":" is the first one followed by a space, a tab
+// or the end of the line. A line opening with "?", "#", a quote or a flow indicator is skipped.
+func longImplicitKey(src []byte) bool {
+	for line := range bytes.SplitSeq(src, []byte("\n")) {
+		key := bytes.TrimLeft(line, " ")
+		for len(key) > 1 && key[0] == '-' && (key[1] == ' ' || key[1] == '\t') {
+			key = bytes.TrimLeft(key[1:], " \t")
+		}
+		if len(key) == 0 || strings.IndexByte("?#'\"[{", key[0]) >= 0 {
+			continue
+		}
+		for i, b := range key {
+			if b == ':' && (i+1 == len(key) || key[i+1] == ' ' || key[i+1] == '\t' || key[i+1] == '\r') {
+				if utf8.RuneCount(key[:i]) > maxImplicitKey {
+					return true
+				}
+
+				break
+			}
+		}
+	}
+
+	return false
 }
 
 // outdentedBlockScalar reports whether src holds a block scalar header with no indentation indicator, at a node

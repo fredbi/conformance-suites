@@ -95,3 +95,19 @@ departures:
     because: >-
       the parser takes a byte order mark before "---", a directive, a space or a break, and rejects one right before
       content or a comment, where [202] l-document-prefix takes it: "\ufeffa: 1" rejects the document
+  - id: implicit-key-past-1024
+    accepts: invalid
+    match: {check: long-implicit-key}
+    kind: leniency
+    because: >-
+      the parser ignores the (max) 1024 in ns-s-implicit-yaml-key, though it is generated from the grammar that holds
+      it: a key of 1025 "k" then ": v" is accepted, where 7.4.2 ends an implicit key 1024 characters past its
+      start
+  - id: tag-prefix-opens-with-flow-indicator
+    accepts: invalid
+    match:
+      src: '(^|\n)%TAG +\S+ +[,\[\]{}]'
+    kind: leniency
+    because: >-
+      the parser opens a %TAG global prefix with a flow indicator: "%TAG ! ,x" is accepted, where ns-tag-char,
+      which opens ns-global-tag-prefix, excludes "!" and the flow indicators

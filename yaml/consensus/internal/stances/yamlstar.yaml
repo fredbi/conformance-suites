@@ -175,3 +175,10 @@ departures:
     because: >-
       yaml -y writes the quoted key "<<" as a plain <<, which the loader then applies as a merge key: "d: {"<<": *b}"
       comes back with b's entries merged into d
+  - id: implicit-key-past-1024
+    accepts: invalid
+    match: {check: long-implicit-key}
+    kind: leniency
+    because: >-
+      the parser reads an implicit key of any length, where 7.4.2 and the (max) 1024 in ns-s-implicit-yaml-key end
+      it 1024 characters past its start: a key of 1025 "k" then ": v" is accepted

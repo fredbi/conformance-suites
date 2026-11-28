@@ -220,3 +220,18 @@ departures:
     match: {src: '!<!!'}
     kind: defect
     because: dumps writes the local tag "!<!!foo>" as a bare "!!", which does not read back
+  - id: implicit-key-past-1024
+    accepts: invalid
+    match: {check: long-implicit-key}
+    kind: leniency
+    because: >-
+      libfyaml reads an implicit key of any length, where 7.4.2 and the (max) 1024 in ns-s-implicit-yaml-key end it
+      1024 characters past its start: a key of 1025 "k" then ": v" is accepted
+  - id: tag-prefix-opens-with-flow-indicator
+    accepts: invalid
+    match:
+      src: '(^|\n)%TAG +\S+ +[,\[\]{}]'
+    kind: leniency
+    because: >-
+      libfyaml opens a %TAG global prefix with a flow indicator: "%TAG ! ,x" is accepted, where ns-tag-char,
+      which opens ns-global-tag-prefix, excludes "!" and the flow indicators

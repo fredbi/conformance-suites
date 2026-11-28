@@ -312,3 +312,19 @@ departures:
       yaml.v3 decodes a mapping whose key carries a tag into a map[any]any, even when every key is a string;
       yaml.Marshal writes the key without its tag, so the mapping comes back as a map[string]any with the same
       entries: "!!binary aGVsbG8=: x", "? !<!foo> bas"
+  - id: tag-prefix-opens-with-flow-indicator
+    accepts: invalid
+    match:
+      src: '(^|\n)%TAG +\S+ +[,\[\]{}]'
+    kind: leniency
+    because: >-
+      yaml.v3 opens a %TAG global prefix with a flow indicator: "%TAG ! ,x" is accepted, where ns-tag-char, which
+      opens ns-global-tag-prefix, excludes "!" and the flow indicators
+  - id: tab-indents-flow-continuation
+    accepts: invalid
+    match:
+      src: '(^|\n)( *[-?] +| *[^\s#][^\n]*: +| +)[\[{][^\]}\n]*\n\t'
+    kind: defect
+    because: >-
+      yaml.v3 takes a tab as the indentation of a flow collection's continuation line inside a block collection:
+      "key: [a,\n\t b]" is accepted, where s-flow-line-prefix(n) opens with s-indent(n), which is spaces only (6.1)
