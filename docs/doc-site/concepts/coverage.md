@@ -77,7 +77,7 @@ and how many they keep:
 | tier | JSON | YAML |
 |---|---|---|
 | compact | `Compact()`: 8,000 documents, 24 mutants each, up to {{% siteparam "metrics.json_per_signature" %}} per signature: {{% siteparam "metrics.json_compact_cases" %}} cases | `Compact()`: 3,000 documents, 16 mutants each, up to {{% siteparam "metrics.yaml_per_signature" %}} per signature: {{% siteparam "metrics.yaml_compact_cases" %}} cases |
-| extended | 40,000 documents, 24 mutants each, up to 16 per signature: {{% siteparam "metrics.json_extended_cases" %}} cases | 15,000 documents, 16 mutants each, up to 16 per signature: {{% siteparam "metrics.yaml_extended_cases" %}} cases, {{% siteparam "metrics.yaml_extended_size" %}} |
+| extended | `Extended()`: 40,000 documents, 24 mutants each, up to 16 per signature: {{% siteparam "metrics.json_extended_cases" %}} cases | `Extended()`: 15,000 documents, 16 mutants each, up to 16 per signature: {{% siteparam "metrics.yaml_extended_cases" %}} cases, {{% siteparam "metrics.yaml_extended_size" %}} |
 | full | `Full()`: the compact draw, every document kept: {{% siteparam "metrics.json_full_cases" %}} cases | `Full()`: 6,000 documents, 12 mutants each, every document kept |
 
 - **Compact** lives in the repository, and the Go modules embed it. Every test run rebuilds it and compares the
@@ -85,13 +85,14 @@ and how many they keep:
 - **Extended** draws five times the compact documents and keeps the same quota, so it reaches the shapes the
   generator draws rarely. The quota caps the refused documents, so five times the documents gives about three times
   the JSON cases and four times the YAML ones. Run against the YAML extended tier on 2026-11-23, go-yaml showed
-  seven candidate defects that the compact tier had missed. Extended is written as a `Build` literal for now, not as a function;
-  it is meant to ship with each release.
-- **Full** drops nothing, valid documents included. No build calls `Full()` today.
+  seven candidate defects that the compact tier had missed. Each release attaches it, from v0.0.5.
+- **Full** drops nothing, valid documents included. No release attaches it: build it on demand.
 
 ```go
-err := yamlbuild.Build{Tier: "extended", Seed: 1, Documents: 15000, MutantsEach: 16, PerSignature: 16}.Write(w)
+err := yamlbuild.Extended().Write(w)
 ```
+
+The `corpus` command writes any tier: `go run ./yaml/yamlgen/cmd/corpus -lang yaml -tier extended`.
 
 A build reads no clock and calls no parser, so the same recipe writes the same bytes every time.
 

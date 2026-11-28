@@ -10,50 +10,52 @@ without the Go packages. [File format](../../reference/file-format/) lists every
 
 ## Get a corpus file
 
-Each release tag holds the compact corpus of each suite, at a fixed path in the repository:
+From v0.0.5, each release attaches six files and a `SHA256SUMS` list:
 
-| suite | file |
+| file | content |
 |---|---|
-| JSON | `json/testdata/json-compact.jsonl.gz` |
-| YAML | `yaml/corpus/testdata/yaml-compact.jsonl.gz` |
+| `json-compact.jsonl.gz` | the compact JSON corpus |
+| `json-extended.jsonl.gz` | the extended JSON corpus |
+| `yaml-compact.jsonl.gz` | the compact YAML corpus |
+| `yaml-extended.jsonl.gz` | the extended YAML corpus |
+| `json-test-suite.tar.gz` | [JSONTestSuite](https://github.com/nst/JSONTestSuite)'s `test_parsing`, unmodified, with its license |
+| `yaml-test-suite.tar.gz` | the [YAML Test Suite](https://github.com/yaml/yaml-test-suite)'s cases, unmodified, with its license |
 
-Download a file at a release tag, so your tests read the same cases until you choose to move:
+The names carry no version. Download from a release tag, so your tests read the same cases until you choose to move:
 
 ```sh
 tag={{% siteparam "conformancesuites.latestRelease" %}}
-base=https://raw.githubusercontent.com/go-openapi/conformance-suites/${tag}
+base=https://github.com/go-openapi/conformance-suites/releases/download/${tag}
 
-curl -sSLO "${base}/json/testdata/json-compact.jsonl.gz"
-curl -sSLO "${base}/yaml/corpus/testdata/yaml-compact.jsonl.gz"
+curl -sSLO "${base}/yaml-compact.jsonl.gz"
+curl -sSLO "${base}/SHA256SUMS"
+sha256sum --check --ignore-missing SHA256SUMS
 ```
 
-The [releases page](https://github.com/go-openapi/conformance-suites/releases) lists the tags. The header records
-what built the file: `gunzip -c yaml-compact.jsonl.gz | head -1 | jq '{tier, cases, generator, digest}'`.
+`https://github.com/go-openapi/conformance-suites/releases/latest/download/yaml-compact.jsonl.gz` always links the
+latest release's copy. The [releases page](https://github.com/go-openapi/conformance-suites/releases) lists the tags.
+The header records what built the file: `gunzip -c yaml-compact.jsonl.gz | head -1 | jq '{tier, cases, generator, digest}'`.
 
-{{% notice style="note" %}}
-Releases do not attach corpus files yet. The plan is for each release to attach the compact and extended corpora
-of both suites, with a checksum list. Until then, the tag is the way to pin a corpus.
-{{% /notice %}}
+The compact corpora are also in the repository, at `json/testdata/json-compact.jsonl.gz` and
+`yaml/corpus/testdata/yaml-compact.jsonl.gz`. Releases before v0.0.5 attach no corpus: download those files at the
+tag from `https://raw.githubusercontent.com/go-openapi/conformance-suites/${tag}/`.
 
-To get the full JSON corpus, build it with Go:
+To build any tier yourself, run the `corpus` command at a release tag. It writes the same bytes as the release asset:
 
-```go
-f, err := os.Create("json-full.jsonl.gz")
-if err != nil {
-	return err
-}
-defer f.Close()
-
-return jsoncorpus.Full().Write(f)
+```sh
+go run ./yaml/yamlgen/cmd/corpus -lang json -tier full -o json-full.jsonl.gz
 ```
+
+`-lang` takes `yaml` or `json`, and `-tier` takes `compact`, `extended` or `full`. Without `-o`, the command writes
+to stdout.
 
 ## Choose a tier
 
 | tier | JSON cases | YAML cases | use it to | where to get it |
 |---|---|---|---|---|
-| `compact` | {{% siteparam "metrics.json_compact_cases" %}} | {{% siteparam "metrics.yaml_compact_cases" %}} | run on every change: it keeps up to {{% siteparam "metrics.json_per_signature" %}} cases per coverage signature | the repository, at a release tag |
-| `extended` | {{% siteparam "metrics.json_extended_cases" %}} | {{% siteparam "metrics.yaml_extended_cases" %}} | run before you release: five times the documents, with the same quota | planned as a release asset |
-| `full` | {{% siteparam "metrics.json_full_cases" %}} | built on demand | run on a schedule: it keeps every generated document | build it with Go, as above |
+| `compact` | {{% siteparam "metrics.json_compact_cases" %}} | {{% siteparam "metrics.yaml_compact_cases" %}} | run on every change: it keeps up to {{% siteparam "metrics.json_per_signature" %}} cases per coverage signature | a release asset, or the repository |
+| `extended` | {{% siteparam "metrics.json_extended_cases" %}} | {{% siteparam "metrics.yaml_extended_cases" %}} | run before you release: five times the documents, with the same quota | a release asset |
+| `full` | {{% siteparam "metrics.json_full_cases" %}} | built on demand | run on a schedule: it keeps every generated document | the `corpus` command, as above |
 
 The header's `tier` field says which one a file holds. [Coverage](../../concepts/coverage/) explains what the
 compact tier leaves out.
