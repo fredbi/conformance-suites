@@ -103,10 +103,11 @@ jobs:
           done
 
       - name: Pack the official suites
-        # Sorted names, a fixed time and owner, and gzip -n make the tarballs the same bytes at the same tag.
+        # Sorted names, a fixed time, owner and mode, and gzip -n make the tarballs the same bytes at the same tag.
+        # --mode=go-w clears the group write bit that a checkout under umask 002 leaves.
         run: |
           pack() {
-            tar --sort=name --mtime='2000-01-01 00:00Z' --owner=0 --group=0 --numeric-owner \
+            tar --sort=name --mtime='2000-01-01 00:00Z' --owner=0 --group=0 --numeric-owner --mode=go-w \
               -C "$2" --transform "s,^\.,$1," -cf - . | gzip -n -9 > "dist/$1.tar.gz"
           }
           pack yaml-test-suite internal/yamltestsuite/testdata
