@@ -164,8 +164,3 @@ Then work through these steps in order. The first step that gives an answer deci
 
 A case that is not scored tells nothing about your parser. Skip it, and do not count it as a pass. The Go
 package `stance` runs the same steps in `Table.Expect`; see [Score a parser in Go](../score-a-parser/).
-
-{{% notice style="info" %}}
-The YAML Test Suite view, a jq filter that writes `in.yaml`, `in.json` and `error` for each case, comes with the
-YAML pages.
-{{% /notice %}}
