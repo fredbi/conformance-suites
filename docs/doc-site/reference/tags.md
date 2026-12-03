@@ -148,17 +148,24 @@ Placed by `yamlbuild.Vocabulary`. A tag the specification settles carries the cl
 |---|---|---|---|
 | `tag/binary-not-base64` | construct | open | `!!binary not base64!`. |
 | `tag/bool-not-a-boolean` | construct | open | `!!bool 7`. |
+| `tag/bool-on-empty` | construct | open | `!!bool` on the empty node. |
+| `tag/collection-on-empty` | construct | open | `!!map`, `!!seq`, `!!set` or `!!omap` on the empty node. |
 | `tag/float-not-a-number` | construct | open | `!!float xyz`. |
+| `tag/float-on-empty` | construct | open | `!!float` on the empty node. |
 | `tag/int-not-an-integer` | construct | open | `!!int abc`. |
+| `tag/int-on-empty` | construct | open | `!!int` on the empty node. |
 | `tag/kind-mismatch` | construct | open | A tag over a node of the wrong kind: a collection tag on a scalar or on the other collection, or a scalar tag on a collection. |
 | `tag/local` | construct | open | A `!` shorthand, whose meaning is the application's. |
 | `tag/named-handle` | parse | open | A shorthand using a handle a %TAG directive declared. |
 | `tag/non-specific` | compose | Accept, section 6.9.1: a non-specific tag is legal, and asks that resolution be suppressed | A bare `!`, which suppresses resolution rather than naming a type. |
 | `tag/null-not-null` | construct | open | `!!null 5`. |
+| `tag/null-on-empty` | construct | open | `!!null` on the empty node. |
 | `tag/omap-not-a-sequence-of-pairs` | construct | open | `!!omap` over anything but a sequence of one-entry mappings: an element that is not a mapping, an element holding two entries, the tag on a mapping, or one key written twice. |
 | `tag/percent-escape` | parse | open | A tag URI carrying a percent escape, which is the only route to a hex digit outside a quoted scalar. |
 | `tag/secondary` | compose | Accept, section 6.8.2.2: the secondary handle is declared by default as tag:yaml.org,2002: | A `!!` shorthand, which resolves through the secondary handle to tag:yaml.org,2002: unless a %TAG says otherwise. |
+| `tag/string-on-empty` | construct | Accept, section 7.2: the empty node is a plain scalar with no characters; !!str names the string (10.1.1.3) and ! resolves a scalar to it (3.3.2), so the node reads as the empty string | `!!str` or `!` on the empty node, which reads as "". |
 | `tag/timestamp-not-a-date` | construct | open | `!!timestamp not-a-date`. |
+| `tag/timestamp-on-empty` | construct | open | `!!timestamp` on the empty node. |
 | `tag/undeclared-handle` | parse | Reject, section 6.8.2.2: a tag shorthand must use a handle a %TAG directive declared, and this one does not | A shorthand whose handle no %TAG declares. |
 | `tag/verbatim` | compose | Accept, section 6.8.2.1: a verbatim tag is used as presented and resolves through nothing | A tag written out in full between angle brackets, which resolves through nothing at all. |
 

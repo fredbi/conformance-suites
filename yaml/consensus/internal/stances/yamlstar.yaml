@@ -18,6 +18,11 @@ stands:
     stand: refuses
     because: the loader rejects a merge key whose value is not a mapping or a sequence of mappings
   merge/key-alone: refuses
+  # "!!timestamp" and the collection tags on the empty node are rejected as unknown tags: tag-without-constructor.
+  tag/int-on-empty: refuses
+  tag/float-on-empty: accepts
+  tag/bool-on-empty: accepts
+  tag/null-on-empty: accepts
 
 departures:
   - id: lone-cr-break

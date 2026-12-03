@@ -91,6 +91,886 @@
       },
       "because": "c-l-block-map-explicit-entry(n) carries no length bound (8.2.2): only an implicit key is limited to 1024 characters (7.4.2).",
       "from": "go-yaml keybound_test.go"
+    },
+    {
+      "name": "!!str on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !!str\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/string-on-empty"
+      ],
+      "means": {
+        "k": "",
+        "z": 1
+      },
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!str names the string (10.1.1.3), so the node reads as the empty string.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!str on the empty node as a block sequence entry",
+      "src": "- !!str\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/string-on-empty"
+      ],
+      "means": [
+        "",
+        1
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!str names the string (10.1.1.3), so the node reads as the empty string.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!str on the empty node as a flow mapping value",
+      "src": "{k: !!str, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/string-on-empty"
+      ],
+      "means": {
+        "k": "",
+        "z": 1
+      },
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!str names the string (10.1.1.3), so the node reads as the empty string.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!str on the empty node as a flow sequence entry",
+      "src": "[!!str]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/string-on-empty"
+      ],
+      "means": [
+        ""
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!str names the string (10.1.1.3), so the node reads as the empty string.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!str on the empty node as the root node",
+      "src": "--- !!str\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/string-on-empty"
+      ],
+      "means": "",
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!str names the string (10.1.1.3), so the node reads as the empty string.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!str on the empty node as an explicit key",
+      "src": "? !!str\n: v\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/string-on-empty"
+      ],
+      "means": {
+        "": "v"
+      },
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!str names the string (10.1.1.3), so the node reads as the empty string.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!str on the empty node anchored and aliased",
+      "src": "k: &a !!str\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/string-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "means": {
+        "k": "",
+        "b": ""
+      },
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!str names the string (10.1.1.3), so the node reads as the empty string.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "! on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/non-specific",
+        "tag/string-on-empty"
+      ],
+      "means": {
+        "k": "",
+        "z": 1
+      },
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. ! resolves a scalar to tag:yaml.org,2002:str (3.3.2, 10.3.2), so the node reads as the empty string.",
+      "from": "go-yaml TestDecodeTagOnTheEmptyNodeInAFlowCollection"
+    },
+    {
+      "name": "! on the empty node as a block sequence entry",
+      "src": "- !\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/non-specific",
+        "tag/string-on-empty"
+      ],
+      "means": [
+        "",
+        1
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. ! resolves a scalar to tag:yaml.org,2002:str (3.3.2, 10.3.2), so the node reads as the empty string.",
+      "from": "go-yaml TestDecodeTagOnTheEmptyNodeInAFlowCollection"
+    },
+    {
+      "name": "! on the empty node as a flow mapping value",
+      "src": "{k: !, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/non-specific",
+        "tag/string-on-empty"
+      ],
+      "means": {
+        "k": "",
+        "z": 1
+      },
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. ! resolves a scalar to tag:yaml.org,2002:str (3.3.2, 10.3.2), so the node reads as the empty string.",
+      "from": "go-yaml TestDecodeTagOnTheEmptyNodeInAFlowCollection"
+    },
+    {
+      "name": "! on the empty node as a flow sequence entry",
+      "src": "[!]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/non-specific",
+        "tag/string-on-empty"
+      ],
+      "means": [
+        ""
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. ! resolves a scalar to tag:yaml.org,2002:str (3.3.2, 10.3.2), so the node reads as the empty string.",
+      "from": "go-yaml TestDecodeTagOnTheEmptyNodeInAFlowCollection"
+    },
+    {
+      "name": "! on the empty node as the root node",
+      "src": "--- !\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/non-specific",
+        "tag/string-on-empty"
+      ],
+      "means": "",
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. ! resolves a scalar to tag:yaml.org,2002:str (3.3.2, 10.3.2), so the node reads as the empty string.",
+      "from": "go-yaml TestDecodeTagOnTheEmptyNodeInAFlowCollection"
+    },
+    {
+      "name": "! on the empty node as an explicit key",
+      "src": "? !\n: v\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/non-specific",
+        "tag/string-on-empty"
+      ],
+      "means": {
+        "": "v"
+      },
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. ! resolves a scalar to tag:yaml.org,2002:str (3.3.2, 10.3.2), so the node reads as the empty string.",
+      "from": "go-yaml TestDecodeTagOnTheEmptyNodeInAFlowCollection"
+    },
+    {
+      "name": "! on the empty node anchored and aliased",
+      "src": "k: &a !\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/non-specific",
+        "tag/string-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "means": {
+        "k": "",
+        "b": ""
+      },
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. ! resolves a scalar to tag:yaml.org,2002:str (3.3.2, 10.3.2), so the node reads as the empty string.",
+      "from": "go-yaml TestDecodeTagOnTheEmptyNodeInAFlowCollection"
+    },
+    {
+      "name": "!!int on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !!int\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/int-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No integer is written with no characters, so the content does not satisfy !!int (3.3.3), as for !!int \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!int on the empty node as a block sequence entry",
+      "src": "- !!int\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/int-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No integer is written with no characters, so the content does not satisfy !!int (3.3.3), as for !!int \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!int on the empty node as a flow mapping value",
+      "src": "{k: !!int, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/int-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No integer is written with no characters, so the content does not satisfy !!int (3.3.3), as for !!int \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!int on the empty node as a flow sequence entry",
+      "src": "[!!int]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/int-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No integer is written with no characters, so the content does not satisfy !!int (3.3.3), as for !!int \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!int on the empty node as the root node",
+      "src": "--- !!int\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/int-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No integer is written with no characters, so the content does not satisfy !!int (3.3.3), as for !!int \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!int on the empty node as an explicit key",
+      "src": "? !!int\n: v\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/int-on-empty",
+        "key/not-a-string"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No integer is written with no characters, so the content does not satisfy !!int (3.3.3), as for !!int \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!int on the empty node anchored and aliased",
+      "src": "k: &a !!int\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/int-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No integer is written with no characters, so the content does not satisfy !!int (3.3.3), as for !!int \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!float on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !!float\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/float-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No float is written with no characters, so the content does not satisfy !!float (3.3.3), as for !!float \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!float on the empty node as a block sequence entry",
+      "src": "- !!float\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/float-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No float is written with no characters, so the content does not satisfy !!float (3.3.3), as for !!float \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!float on the empty node as a flow mapping value",
+      "src": "{k: !!float, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/float-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No float is written with no characters, so the content does not satisfy !!float (3.3.3), as for !!float \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!float on the empty node as a flow sequence entry",
+      "src": "[!!float]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/float-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No float is written with no characters, so the content does not satisfy !!float (3.3.3), as for !!float \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!float on the empty node as the root node",
+      "src": "--- !!float\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/float-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No float is written with no characters, so the content does not satisfy !!float (3.3.3), as for !!float \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!float on the empty node as an explicit key",
+      "src": "? !!float\n: v\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/float-on-empty",
+        "key/not-a-string"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No float is written with no characters, so the content does not satisfy !!float (3.3.3), as for !!float \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!float on the empty node anchored and aliased",
+      "src": "k: &a !!float\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/float-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No float is written with no characters, so the content does not satisfy !!float (3.3.3), as for !!float \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!bool on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !!bool\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/bool-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No boolean is written with no characters, so the content does not satisfy !!bool (3.3.3), as for !!bool \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!bool on the empty node as a block sequence entry",
+      "src": "- !!bool\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/bool-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No boolean is written with no characters, so the content does not satisfy !!bool (3.3.3), as for !!bool \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!bool on the empty node as a flow mapping value",
+      "src": "{k: !!bool, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/bool-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No boolean is written with no characters, so the content does not satisfy !!bool (3.3.3), as for !!bool \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!bool on the empty node as a flow sequence entry",
+      "src": "[!!bool]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/bool-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No boolean is written with no characters, so the content does not satisfy !!bool (3.3.3), as for !!bool \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!bool on the empty node as the root node",
+      "src": "--- !!bool\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/bool-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No boolean is written with no characters, so the content does not satisfy !!bool (3.3.3), as for !!bool \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!bool on the empty node as an explicit key",
+      "src": "? !!bool\n: v\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/bool-on-empty",
+        "key/not-a-string"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No boolean is written with no characters, so the content does not satisfy !!bool (3.3.3), as for !!bool \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!bool on the empty node anchored and aliased",
+      "src": "k: &a !!bool\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/bool-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No boolean is written with no characters, so the content does not satisfy !!bool (3.3.3), as for !!bool \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!timestamp on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !!timestamp\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/timestamp-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No date is written with no characters, so the content does not satisfy !!timestamp (3.3.3), as for !!timestamp \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!timestamp on the empty node as a block sequence entry",
+      "src": "- !!timestamp\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/timestamp-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No date is written with no characters, so the content does not satisfy !!timestamp (3.3.3), as for !!timestamp \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!timestamp on the empty node as a flow mapping value",
+      "src": "{k: !!timestamp, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/timestamp-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No date is written with no characters, so the content does not satisfy !!timestamp (3.3.3), as for !!timestamp \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!timestamp on the empty node as a flow sequence entry",
+      "src": "[!!timestamp]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/timestamp-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No date is written with no characters, so the content does not satisfy !!timestamp (3.3.3), as for !!timestamp \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!timestamp on the empty node as the root node",
+      "src": "--- !!timestamp\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/timestamp-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No date is written with no characters, so the content does not satisfy !!timestamp (3.3.3), as for !!timestamp \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!timestamp on the empty node as an explicit key",
+      "src": "? !!timestamp\n: v\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/timestamp-on-empty",
+        "key/not-a-string"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No date is written with no characters, so the content does not satisfy !!timestamp (3.3.3), as for !!timestamp \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!timestamp on the empty node anchored and aliased",
+      "src": "k: &a !!timestamp\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/timestamp-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. No date is written with no characters, so the content does not satisfy !!timestamp (3.3.3), as for !!timestamp \"\". The spec does not say a processor must reject it: a position.",
+      "from": "go-yaml TestFixedATypedTagOnTheEmptyNodeIsRefused"
+    },
+    {
+      "name": "!!null on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !!null\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/null-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. 10.2.1.1 says a null is not an empty string, and only the core schema's resolution of the ? tag reads empty text as null (10.3.2). The spec does not say what !!null makes of it: a position.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!null on the empty node as a block sequence entry",
+      "src": "- !!null\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/null-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. 10.2.1.1 says a null is not an empty string, and only the core schema's resolution of the ? tag reads empty text as null (10.3.2). The spec does not say what !!null makes of it: a position.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!null on the empty node as a flow mapping value",
+      "src": "{k: !!null, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/null-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. 10.2.1.1 says a null is not an empty string, and only the core schema's resolution of the ? tag reads empty text as null (10.3.2). The spec does not say what !!null makes of it: a position.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!null on the empty node as a flow sequence entry",
+      "src": "[!!null]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/null-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. 10.2.1.1 says a null is not an empty string, and only the core schema's resolution of the ? tag reads empty text as null (10.3.2). The spec does not say what !!null makes of it: a position.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!null on the empty node as the root node",
+      "src": "--- !!null\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/null-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. 10.2.1.1 says a null is not an empty string, and only the core schema's resolution of the ? tag reads empty text as null (10.3.2). The spec does not say what !!null makes of it: a position.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!null on the empty node as an explicit key",
+      "src": "? !!null\n: v\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/null-on-empty",
+        "key/not-a-string"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. 10.2.1.1 says a null is not an empty string, and only the core schema's resolution of the ? tag reads empty text as null (10.3.2). The spec does not say what !!null makes of it: a position.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!null on the empty node anchored and aliased",
+      "src": "k: &a !!null\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/null-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. 10.2.1.1 says a null is not an empty string, and only the core schema's resolution of the ? tag reads empty text as null (10.3.2). The spec does not say what !!null makes of it: a position.",
+      "from": "go-yaml TestAStringOrNullTagOnAnEmptyKeyNamesTheKey"
+    },
+    {
+      "name": "!!map on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !!map\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!map names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!map on the empty node as a block sequence entry",
+      "src": "- !!map\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!map names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!map on the empty node as a flow mapping value",
+      "src": "{k: !!map, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!map names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!map on the empty node as a flow sequence entry",
+      "src": "[!!map]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!map names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!map on the empty node as the root node",
+      "src": "--- !!map\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!map names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!map on the empty node anchored and aliased",
+      "src": "k: &a !!map\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!map names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!seq on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !!seq\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!seq names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!seq on the empty node as a block sequence entry",
+      "src": "- !!seq\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!seq names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!seq on the empty node as a flow mapping value",
+      "src": "{k: !!seq, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!seq names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!seq on the empty node as a flow sequence entry",
+      "src": "[!!seq]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!seq names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!seq on the empty node as the root node",
+      "src": "--- !!seq\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!seq names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!seq on the empty node anchored and aliased",
+      "src": "k: &a !!seq\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!seq names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!set on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !!set\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!set names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!set on the empty node as a block sequence entry",
+      "src": "- !!set\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!set names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!set on the empty node as a flow mapping value",
+      "src": "{k: !!set, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!set names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!set on the empty node as a flow sequence entry",
+      "src": "[!!set]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!set names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!set on the empty node as the root node",
+      "src": "--- !!set\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!set names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!set on the empty node anchored and aliased",
+      "src": "k: &a !!set\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!set names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!omap on the empty node as a block mapping value, with the mapping carrying on",
+      "src": "k: !!omap\nz: 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!omap names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!omap on the empty node as a block sequence entry",
+      "src": "- !!omap\n- 1\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!omap names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!omap on the empty node as a flow mapping value",
+      "src": "{k: !!omap, z: 1}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!omap names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!omap on the empty node as a flow sequence entry",
+      "src": "[!!omap]\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!omap names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!omap on the empty node as the root node",
+      "src": "--- !!omap\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!omap names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "!!omap on the empty node anchored and aliased",
+      "src": "k: &a !!omap\nb: *a\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/collection-on-empty",
+        "anchor/on-empty-node"
+      ],
+      "because": "The grammar lets node properties stand on an empty node: c-ns-properties followed by e-scalar (7.2), in block and in flow, so the document is well formed. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!omap names a collection (10.1.1, and the type repository for !!set and !!omap), and the empty node is a scalar, so the spec reads it as a kind mismatch (3.3.3). No parser rejects it, and the spec does not say a processor must: a position.",
+      "from": "go-yaml TestACollectionTagOnTheEmptyNodeIsNull"
+    },
+    {
+      "name": "the spec's example 7.2, !!str on the empty node as a flow key and a flow value",
+      "src": "{\n  foo : !!str,\n  !!str : bar,\n}\n",
+      "wellFormed": true,
+      "tags": [
+        "tag/secondary",
+        "tag/string-on-empty"
+      ],
+      "means": {
+        "foo": "",
+        "": "bar"
+      },
+      "because": "Example 7.2 of YAML 1.2.2, with the empty scalars shown as nothing: c-ns-properties followed by e-scalar is a flow node, and an implicit flow key. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!str names the string (10.1.1.3), so both nodes read as the empty string.",
+      "from": "YAML 1.2.2 example 7.2"
     }
   ]
 }

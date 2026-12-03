@@ -19,6 +19,14 @@ stands:
   tag/null-not-null: refuses
   tag/omap-not-a-sequence-of-pairs: refuses
   tag/kind-mismatch: refuses
+  # The pinned go-yaml (v0.0.1) reads an empty node under these tags as the tag's zero: 0, 0.0, false and
+  # 0001-01-01T00:00:00Z. go-yaml master rejects the first four since 1453e815: make them "refuses" when the pin moves.
+  tag/int-on-empty: accepts
+  tag/float-on-empty: accepts
+  tag/bool-on-empty: accepts
+  tag/timestamp-on-empty: accepts
+  tag/null-on-empty: accepts
+  tag/collection-on-empty: accepts
   tag/local: accepts
   tag/named-handle: accepts
   tag/percent-escape: accepts

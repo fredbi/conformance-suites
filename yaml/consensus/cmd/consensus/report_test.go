@@ -199,7 +199,8 @@ func TestTheBuiltInStanceFilesLoad(t *testing.T) {
 		"merge/quoted", "merge/key-alone", "representation/binary", "representation/timestamp",
 		"representation/ordered-map", "representation/integer-wide", "representation/float-out-of-range",
 		"representation/float-inexact", "representation/float-non-finite", "anchor/alias-across-documents",
-		"indentation/tab-opens-content",
+		"indentation/tab-opens-content", "tag/int-on-empty", "tag/float-on-empty", "tag/bool-on-empty",
+		"tag/timestamp-on-empty", "tag/null-on-empty", "tag/collection-on-empty",
 	} {
 		h.Corpus.Vocabulary = append(h.Corpus.Vocabulary, suite.TagSpec{Tag: tag, Stage: "parse"})
 	}

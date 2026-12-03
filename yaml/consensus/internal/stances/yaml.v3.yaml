@@ -20,6 +20,12 @@ stands:
   tag/null-not-null: refuses
   tag/timestamp-not-a-date: refuses
   tag/binary-not-base64: refuses
+  tag/int-on-empty: refuses
+  tag/float-on-empty: refuses
+  tag/bool-on-empty: refuses
+  tag/timestamp-on-empty: refuses
+  tag/null-on-empty: accepts
+  tag/collection-on-empty: accepts
 
 # yaml.v3's scanner and parser are a port of libyaml, a YAML 1.1 parser, and keep several of its limits.
 departures:
@@ -312,6 +318,16 @@ departures:
       yaml.v3 decodes a mapping whose key carries a tag into a map[any]any, even when every key is a string;
       yaml.Marshal writes the key without its tag, so the mapping comes back as a map[string]any with the same
       entries: "!!binary aGVsbG8=: x", "? !<!foo> bas"
+  - id: tag-ends-at-flow-indicator
+    rejects: valid
+    match:
+      message: "did not find expected ',' or '[]}]'"
+      src: '!(?:[A-Za-z0-9-]*!)?[A-Za-z0-9-]*[,\]}]'
+    kind: defect
+    because: >-
+      yaml.v3 reads a tag shorthand up to the next space, as in tag-shorthand-unchecked, so a flow indicator right
+      after the tag ends up in it: "[!!str]", "{k: !, z: 1}" and the spec's example 7.2 are rejected, where
+      ns-tag-char excludes the flow indicators and the tag stands on the empty node
   - id: tag-prefix-opens-with-flow-indicator
     accepts: invalid
     match:

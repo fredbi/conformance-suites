@@ -104,11 +104,55 @@ const (
 	// is read. 10.3 gives each of the ten tags a kind, and a tag naming one the
 	// node is not is an assertion that cannot hold whatever the content says.
 	//
-	// A tag standing on nothing is not a mismatch: `k: !!map` writes no node, so
-	// the tag takes its own default. A written null is a scalar and mismatches
-	// as one -- `k: !!map null` is refused where `k: !!map` is not, which is the
-	// boundary worth having on the page.
+	// A tag on the empty node is a question of its own, TagCollectionOnEmpty:
+	// the spec reads `k: !!map` as a mismatch too, but no parser rejects it. A
+	// written null is a scalar and mismatches as one, so `k: !!map null` carries
+	// this tag.
 	TagKindMismatch stance.Tag = "tag/kind-mismatch"
+)
+
+// A tag on the empty node: `k: !!int` with nothing after the tag.
+//
+// # What the spec settles
+//
+// 7.2 makes the empty node a plain scalar with no characters, and 10.3.2
+// resolves that to null only for a node with no tag. An explicit tag is never
+// resolved. "!!str" names the string (10.1.1.3), and "!" resolves a scalar to
+// the string (3.3.2), so both read the empty node as "". TagStringOnEmpty is
+// settled.
+//
+// # What it leaves open
+//
+// No integer, float, boolean or date is written with no characters, so the
+// spec reads `k: !!int` as content the tag cannot hold (3.3.3), as it reads
+// `k: !!int ""`. It never says that a processor must reject it. The parsers
+// split by type, measured 2026-12-03:
+//
+//   - libfyaml, yaml.v3 and HsYAML reject "!!int", "!!float" and "!!bool";
+//   - YAMLStar rejects "!!int" and reads "!!float" as 0 and "!!bool" as false;
+//   - "!!timestamp" reads as null in libfyaml, "" in HsYAML, and is rejected by
+//     yaml.v3 and YAMLStar;
+//   - "!!null" reads as null everywhere;
+//   - the four collection tags read as null in libfyaml and "" in yaml.v3 and
+//     HsYAML, and YAMLStar rejects them.
+//
+// So each type gets an open tag, and a parser declares its position on each.
+// The collection tags share one, because no parser splits them.
+const (
+	// TagStringOnEmpty is "!!str" or "!" on the empty node, which reads as "".
+	TagStringOnEmpty stance.Tag = "tag/string-on-empty"
+	// TagIntOnEmpty is "!!int" on the empty node.
+	TagIntOnEmpty stance.Tag = "tag/int-on-empty"
+	// TagFloatOnEmpty is "!!float" on the empty node.
+	TagFloatOnEmpty stance.Tag = "tag/float-on-empty"
+	// TagBoolOnEmpty is "!!bool" on the empty node.
+	TagBoolOnEmpty stance.Tag = "tag/bool-on-empty"
+	// TagTimestampOnEmpty is "!!timestamp" on the empty node.
+	TagTimestampOnEmpty stance.Tag = "tag/timestamp-on-empty"
+	// TagNullOnEmpty is "!!null" on the empty node.
+	TagNullOnEmpty stance.Tag = "tag/null-on-empty"
+	// TagCollectionOnEmpty is "!!map", "!!seq", "!!set" or "!!omap" on the empty node.
+	TagCollectionOnEmpty stance.Tag = "tag/collection-on-empty"
 )
 
 // TagRules is what the specification settles about the above.
@@ -139,6 +183,12 @@ func TagRules() stance.Rules {
 			Tag:     TagNonSpecific,
 			Because: "6.9.1: a non-specific tag is legal, and asks that resolution be suppressed",
 			Then:    stance.Accept,
+		},
+		{
+			Tag: TagStringOnEmpty,
+			Because: "7.2: the empty node is a plain scalar with no characters; !!str names the string (10.1.1.3) " +
+				"and ! resolves a scalar to it (3.3.2), so the node reads as the empty string",
+			Then: stance.Accept,
 		},
 	}
 }
@@ -196,6 +246,17 @@ func TagVocabulary() stance.Vocabulary {
 		// building a native value has to decide what a sequence tag over a
 		// mapping means.
 		TagKindMismatch: stance.Construct,
+
+		// What a tag makes of the empty node is a question for the native
+		// value, as for "!!int abc": the parse and the compose both accept
+		// `k: !!int`.
+		TagStringOnEmpty:     stance.Construct,
+		TagIntOnEmpty:        stance.Construct,
+		TagFloatOnEmpty:      stance.Construct,
+		TagBoolOnEmpty:       stance.Construct,
+		TagTimestampOnEmpty:  stance.Construct,
+		TagNullOnEmpty:       stance.Construct,
+		TagCollectionOnEmpty: stance.Construct,
 	}
 }
 
@@ -265,7 +326,8 @@ func TagShapes() []stance.Shape {
 		{
 			Name:   "a non-specific tag on an empty value, with the mapping carrying on",
 			Src:    []byte("a: !\nb: 1\n"),
-			Intent: []stance.Tag{TagNonSpecific},
+			Intent: []stance.Tag{TagNonSpecific, TagStringOnEmpty},
+			Means:  map[string]any{"a": "", "b": 1},
 		},
 		{
 			Name:   "a local tag on an empty sequence entry",
@@ -442,20 +504,14 @@ func TagShapes() []stance.Shape {
 			Intent: []stance.Tag{TagSecondary, TagKindMismatch},
 		},
 
-		// The boundary, both halves. A tag standing on nothing is not a
-		// mismatch: the document wrote no node, so the tag takes its own
-		// default and "k: !!map" reads as null. Write the null out and it is a
-		// scalar, which "!!map" does not name.
-		//
-		// The accepting half is here on purpose. A rule that starts refusing
-		// too much is the direction nothing else reports -- a wrongly refused
-		// document fails no property, it just stops being counted -- so the
-		// shape that must READ is the one that catches it.
+		// The boundary, both halves. A tag on the empty node is a position,
+		// TagCollectionOnEmpty, and no parser rejects it. Write the null out
+		// and it is a scalar, which "!!map" does not name. The curated cases
+		// hold the empty node under every collection tag.
 		{
 			Name:   "a mapping tag standing on nothing",
 			Src:    []byte("k: !!map\n"),
-			Intent: []stance.Tag{TagSecondary},
-			Means:  map[string]any{"k": nil},
+			Intent: []stance.Tag{TagSecondary, TagCollectionOnEmpty},
 		},
 		{
 			Name:   "a mapping tag over a written null",

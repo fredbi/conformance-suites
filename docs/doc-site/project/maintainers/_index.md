@@ -79,7 +79,7 @@ stored file. It fails when a change to a grammar, a generator or the curated cas
 the file in the same commit as the change.
 
 When the corpus changes, raise `Generator` in `json/build.go` or `yaml/yamlgen/yamlbuild/build.go`, such as
-`yamlcorpus/49` to `yamlcorpus/50`. The header carries it, so a reader can tell two corpora apart.
+`yamlcorpus/50` to `yamlcorpus/51`. The header carries it, so a reader can tell two corpora apart.
 
 Every build is seeded and reads no clock and no parser, so the same commit always writes the same bytes. The
 `extended` and `full` tiers are not stored. Build them with the `corpus` command:

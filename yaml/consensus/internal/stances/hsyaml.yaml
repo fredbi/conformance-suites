@@ -15,6 +15,12 @@ stands:
   tag/float-not-a-number: refuses
   tag/bool-not-a-boolean: refuses
   tag/null-not-null: refuses
+  tag/int-on-empty: refuses
+  tag/float-on-empty: refuses
+  tag/bool-on-empty: refuses
+  tag/timestamp-on-empty: accepts
+  tag/null-on-empty: accepts
+  tag/collection-on-empty: accepts
 
 departures:
   - id: indicator-counted-from-0
