@@ -27,7 +27,7 @@
 #   libfyaml                   1.0.0-rc2 (2026-11-11): the C sources for fy-tool, the PyPI binding 1.0.0rc2
 #   YAMLStar                   v0.1.28 (2026-10-28), linux-x64 release
 #   go.yaml.in/yaml/v3         v3.0.6, compiled into the runner
-#   go-openapi/go-yaml         v0.0.0-20261126182158-1aed24577d00 (master, 2026-11-26), unless a goyaml context is given
+#   go-openapi/go-yaml         v0.0.1 (3b70d08, 2026-12-02), unless a goyaml context is given
 #   GHC                        9.14.1, image haskell:9.14.1-slim-bookworm, Hackage index state 2026-11-20
 #   HsYAML                     0.2.1.6 (2026-08-13), GPL-2.0-or-later, built into hsyaml-json
 
