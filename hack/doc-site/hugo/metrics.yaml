@@ -32,14 +32,15 @@ params:
 
         # YAML suite. Measured 2026-11-27 on the v0.0.4 compact corpus (yamlembed.CompactSuite, generator
         # yamlcorpus/48), with a throwaway test; the calibration with go test -v ./yaml; the reach with
-        # TestTheCorpusReachesMostOfTheGrammar.
+        # TestTheCorpusReachesMostOfTheGrammar. Cases, refusals and meanings re-measured 2026-12-03 on the v0.0.5
+        # release asset yaml-compact.jsonl.gz (yamlcorpus/49, which adds 10 curated cases); the reach is unchanged.
         yaml_patches: 13            # len(yamlPatches()) in yaml/yaml.go
         yaml_consensus_parsers: 6   # len(allSources()) in yaml/consensus/cmd/consensus/sources.go
         yaml_tags: 66               # len(header.vocabulary)
         yaml_per_signature: 16      # yamlbuild.Compact().PerSignature
-        yaml_compact_cases: 28279
-        yaml_compact_refused: 8760
-        yaml_compact_meanings: 2864         # cases with a meaning
+        yaml_compact_cases: 28289
+        yaml_compact_refused: 8766
+        yaml_compact_meanings: 2868         # cases with a meaning
         yaml_compact_meanings_split: 334    # cases with one meaning per reading
         yaml_compact_cyclic: 4
         yaml_buckets: 605           # production-by-context buckets reachable from l-yaml-stream in block-in
@@ -48,9 +49,10 @@ params:
         yaml_yts_silent: 9          # fixtures with no expectation
         yaml_yts_departures: 2
 
-        # Extended tiers (x5), measured 2026-11-26 on master 62d0816 with the Build literals the coverage page shows.
-        json_extended_cases: 11982
-        yaml_extended_cases: 112578
+        # Extended tiers (x5), measured 2026-12-03 on the v0.0.5 release assets json-extended.jsonl.gz and
+        # yaml-extended.jsonl.gz (6,831,598 bytes), which corpus -tier extended rebuilds byte for byte.
+        json_extended_cases: 11981
+        yaml_extended_cases: 112588
         yaml_extended_size: "6.8 MB"
         # YAML suite page, measured 2026-11-27 on the v0.0.4 compact corpus.
         yaml_mutations: 10          # generic mutations in yamlbuild/mutate.go
