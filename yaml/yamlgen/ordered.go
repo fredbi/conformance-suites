@@ -76,13 +76,17 @@ func (m OrderedMap) All() iter.Seq2[any, any] {
 	}
 }
 
-// MarshalJSON writes the entries as a JSON object, in entry order.
+// MarshalJSON writes the entries as a JSON array of one-member objects, in entry order: [{"a":1},{"b":2}].
+//
+// JSON has no ordered map, and a JSON object gives its members no order. yaml.org/type/omap.html loads an "!!omap"
+// into an array of one-key hash tables where no ordered map type is available, and the YAML Test Suite writes
+// spec-example-2-26 that way.
 //
 // Each key is named as [Normalize] names a mapping key, and each value is written as [MeaningJSON] writes one.
 func (m OrderedMap) MarshalJSON() ([]byte, error) {
 	var out bytes.Buffer
 
-	out.WriteByte('{')
+	out.WriteByte('[')
 
 	for i, entry := range m.entries {
 		if i > 0 {
@@ -99,12 +103,14 @@ func (m OrderedMap) MarshalJSON() ([]byte, error) {
 			return nil, err
 		}
 
+		out.WriteByte('{')
 		out.Write(key)
 		out.WriteByte(':')
 		out.Write(value)
+		out.WriteByte('}')
 	}
 
-	out.WriteByte('}')
+	out.WriteByte(']')
 
 	return out.Bytes(), nil
 }
