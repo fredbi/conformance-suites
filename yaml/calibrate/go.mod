@@ -21,7 +21,7 @@ require (
 )
 
 require (
-	github.com/go-openapi/go-yaml v0.0.2
+	github.com/go-openapi/go-yaml v0.0.3
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 )
 
