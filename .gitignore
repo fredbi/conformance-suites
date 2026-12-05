@@ -22,7 +22,8 @@ profile.cov
 # Dependency directories (remove the comment below to include it)
 # vendor/
 
-# Go workspace checksums (go.work itself is tracked)
+# Go workspace
+go.work
 go.work.sum
 
 # env file
