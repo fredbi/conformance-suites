@@ -166,11 +166,16 @@ departures:
     because: >-
       the Python binding does not apply the merge key, even under an explicit !!merge tag, and keeps "<<" as a
       plain key
-  - id: ordered-map-as-sequence
+  - id: alias-to-nested-collection
     differs: value
-    match: {tags: [representation/ordered-map]}
-    kind: position
-    because: the Python binding has no ordered map, and returns !!omap as a sequence of one-pair mappings
+    match:
+      tags: [representation/ordered-map]
+      src: '&[^\s,\[\]{}]+[ \t]+!\S*omap\b|omap>?[ \t]+&'
+    kind: defect
+    because: >-
+      the Python binding resolves an alias to the first collection inside the anchored node, when it holds one:
+      "o: &m [{a: 1}, {b: 2}]\nagain: *m" gives {"a": 1} for "again", and "o: &m [[1], [2]]" gives [1]. The corpus
+      aliases a nested collection only as an anchored !!omap
   - id: timestamp-as-text
     differs: value
     match: {tags: [representation/timestamp]}

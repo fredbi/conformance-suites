@@ -115,11 +115,6 @@ departures:
     because: >-
       HsYAML has no merge type and keeps "<<" as a plain key, under an explicit !!merge tag or a %YAML 1.1 directive
       alike, where the corpus merges
-  - id: ordered-map-as-sequence
-    differs: value
-    match: {tags: [representation/ordered-map]}
-    kind: position
-    because: HsYAML has no ordered map, and returns !!omap as a sequence of one-pair mappings
   - id: float-past-double
     differs: value
     match: {tags: [representation/float-out-of-range]}
