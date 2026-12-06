@@ -160,7 +160,7 @@ func KeyShapes() []stance.Shape {
 			// way included, and a '?' of its own with it.
 			Name:   "an explicit key whose own key is explicit",
 			Src:    []byte("?\n  ? a\n  : 0\n: v\n"),
-			Intent: []stance.Tag{TagKeyNotAString},
+			Intent: []stance.Tag{TagKeyNotAScalar},
 			Means:  map[string]any{"map[a:0]": "v"},
 			Pin:    "TestFixedAnExplicitKeyInsideAnExplicitKeyReads",
 		},
@@ -177,7 +177,7 @@ func KeyShapes() []stance.Shape {
 			// with Go's printing of the value the decoder built.
 			Name:   "two collection keys in one mapping",
 			Src:    []byte("{{\"\": 0}: a, {\"\": 1}: b}\n"),
-			Intent: []stance.Tag{TagKeyNotAString},
+			Intent: []stance.Tag{TagKeyNotAScalar},
 		},
 		{
 			// No Means, and the absence is the claim. 7.4.2 lets a flow entry be
@@ -195,7 +195,7 @@ func KeyShapes() []stance.Shape {
 			// settles whether the published grammar is lax here.
 			Name:   "a collection written as a flow entry's key alone",
 			Src:    []byte("{{\"\": 0}}\n"),
-			Intent: []stance.Tag{TagKeyNotAString},
+			Intent: []stance.Tag{TagKeyNotAScalar},
 		},
 		{
 			Name:   "the same key twice",

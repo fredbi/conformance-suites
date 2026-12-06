@@ -78,8 +78,9 @@ var reachShapes = []stance.Shape{
 		Src:  []byte("{? a : b}\n"),
 	},
 	{
-		Name: "an explicit entry in a flow mapping used as a key",
-		Src:  []byte("{? a : b}: c\n"),
+		Name:   "an explicit entry in a flow mapping used as a key",
+		Src:    []byte("{? a : b}: c\n"),
+		Intent: []stance.Tag{TagKeyNotAScalar},
 	},
 	{
 		// Reaches b-break@flow-key, and does so while being refused.
