@@ -20,6 +20,7 @@ stands:
   tag/bool-on-empty: refuses
   tag/timestamp-on-empty: accepts
   tag/null-on-empty: accepts
+  # HsYAML keeps an empty node under !!map or !!seq as a scalar: "k: !!map" gives {"k": ""}.
   tag/collection-on-empty: accepts
 
 departures:
@@ -140,13 +141,6 @@ departures:
     because: >-
       the core schema has no !!timestamp, so HsYAML keeps the text written, where the corpus states it in RFC 3339
       form: "2100-08-14 00:00:00" for "2100-08-14T00:00:00Z"
-  - id: collection-tag-on-empty-node
-    differs: value
-    match: {src: '!!(?:map|seq)|2002:(?:map|seq)>'}
-    kind: position
-    because: >-
-      HsYAML keeps a scalar that carries a collection tag as its text: "k: !!map" gives the empty string, where the
-      corpus states null
   - id: json-cannot-write
     differs: value
     match: {value: '^\n*$'}

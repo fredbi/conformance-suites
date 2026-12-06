@@ -251,11 +251,6 @@ departures:
     because: >-
       yaml.v3 applies the 1.1 merge key: it merges the mapping under "<<" into the mapping that holds it, where the
       core schema keeps "<<" as a plain key
-  - id: ordered-map-as-sequence
-    differs: value
-    match: {tags: [representation/ordered-map]}
-    kind: position
-    because: yaml.v3 has no ordered map, and decodes !!omap as a sequence of one-pair mappings
   - id: binary-as-bytes
     differs: value
     match: {tags: [representation/binary]}
