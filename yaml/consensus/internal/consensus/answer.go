@@ -54,7 +54,7 @@ const (
 
 // Answer is one source's answer for one document.
 type Answer struct {
-	// Source is the source's id: "perlref", "libfyaml", "yamlstar", "yaml.v3", "go-yaml".
+	// Source is the source's id: "perlref", "libfyaml", "yamlstar", "yaml.v3", "yaml.v4", "go-yaml".
 	Source string `json:"source"`
 	// Verdict is the source's verdict on the document.
 	Verdict Verdict `json:"verdict"`

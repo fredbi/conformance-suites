@@ -19,6 +19,7 @@ import (
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/perlref"
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/yamlstar"
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/yamlv3"
+	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/yamlv4"
 )
 
 // source is one implementation the runner consults.
@@ -63,6 +64,10 @@ func allSources() []source {
 		{
 			id: "yaml.v3", what: "go.yaml.in/yaml/v3 (Go)", values: true, roundTrip: true,
 			available: func() bool { return true }, version: func() string { return yamlv3.Version }, answer: yamlv3Answer,
+		},
+		{
+			id: "yaml.v4", what: "go.yaml.in/yaml/v4 (Go), with the v4 defaults", values: true, roundTrip: true,
+			available: func() bool { return true }, version: func() string { return yamlv4.Version }, answer: yamlv4Answer,
 		},
 		{
 			id: "go-yaml", what: "github.com/go-openapi/go-yaml (Go)", values: true, roundTrip: true,
@@ -265,6 +270,26 @@ func yamlv3Answer(_ context.Context, src []byte) consensus.Answer {
 	rendered, err := yamlv3.LoadJSON(src)
 	if err != nil {
 		// Read, and JSON has no spelling for a value: every document is left without one.
+		a.JSON = make([]string, len(docs))
+
+		return a
+	}
+	a.JSON = canonical(rendered)
+
+	return a
+}
+
+func yamlv4Answer(_ context.Context, src []byte) consensus.Answer {
+	docs, err := yamlv4.Load(src)
+	if err != nil {
+		return consensus.Answer{
+			Verdict: consensus.Refuse, RefusedBy: yamlv4.Stage(err), Message: consensus.FirstLine(err.Error()),
+		}
+	}
+
+	a := consensus.Answer{Verdict: consensus.Accept, Docs: len(docs), RoundTrip: yamlv4.RoundTrip(src)}
+	rendered, err := yamlv4.LoadJSON(src)
+	if err != nil {
 		a.JSON = make([]string, len(docs))
 
 		return a

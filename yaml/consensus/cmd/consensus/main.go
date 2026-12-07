@@ -71,7 +71,7 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `usage:
   consensus check
-  consensus run [-sources perlref,libfyaml,yamlstar,yaml.v3,go-yaml,hsyaml] [-events] [-timeout 10s] [-cache DIR] corpus.jsonl.gz > results.jsonl
+  consensus run [-sources perlref,libfyaml,yamlstar,yaml.v3,yaml.v4,go-yaml,hsyaml] [-events] [-timeout 10s] [-cache DIR] corpus.jsonl.gz > results.jsonl
   consensus report [-o DIR] [-stances DIR] [-home URL] results.jsonl
 `)
 }

@@ -35,5 +35,5 @@ JSON lines (see `internal/jsonlines`):
 `goopenapi/goyaml-json` is a module of its own, so that the consensus module does not require go-openapi/go-yaml.
 The consensus image builds it from a pinned version, or from a local checkout.
 
-yaml.v3 runs inside the driver. YAMLStar runs its `yaml` command for each document, because the command reads one
+yaml.v3 and yaml.v4 run inside the driver. YAMLStar runs its `yaml` command for each document, because the command reads one
 stream and its library has no event API.

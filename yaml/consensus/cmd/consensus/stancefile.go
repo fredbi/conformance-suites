@@ -144,8 +144,9 @@ type answerView struct{ Message, Value string }
 // atOf is the stage each source reaches when it has no stance file.
 var atOf = map[string]stance.Stage{
 	"perlref": stance.Parse, "libfyaml": stance.Parse,
-	"yamlstar": stance.Construct, "yaml.v3": stance.Construct, "go-yaml": stance.Construct,
-	"hsyaml": stance.Construct,
+	"yamlstar": stance.Construct, "yaml.v3": stance.Construct, "yaml.v4": stance.Construct,
+	"go-yaml": stance.Construct,
+	"hsyaml":  stance.Construct,
 }
 
 // loadStances reads the stance file of each source from dir, or from the embedded files when dir is empty, and
